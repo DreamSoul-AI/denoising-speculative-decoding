@@ -34,6 +34,8 @@
 
 E0 默认逐 token 更新。研究对照 `spec.m_only.round_weighting: last` 仅在存在下一探测块时，把上一轮保留观测的权重集中到末枚 token。逐次提交仍由原验证循环负责。 [研究计划](<docs/研究计划 Research Plan 去噪推测解码.md>)。
 
+幅度对照 `spec.m_only.probe_norm: prompt_median` 用该题 hard prompt token embedding 的 L2 范数下中位数标定所有软槽。该选项只改变固定 E0 的读出，与轮内末枚加权分开使用。
+
 以下片段选择旧接口的 Holt 配置。
 
 ```yaml

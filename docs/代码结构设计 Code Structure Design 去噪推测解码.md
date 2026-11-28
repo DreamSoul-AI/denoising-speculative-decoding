@@ -11,6 +11,8 @@ M-only 四臂由 `structure/algorithm/mask/input_m_only.py` 实现，在 `factor
 
 固定 EMA 的轮内加权试验沿用同一模块与注册入口。专用策略保留最近一次提交和尚未施加的轮内计数，仅在现有 `masks_for_tree` 被实际调用时合成下一共享插槽。终止状态的提交继续计数。研究运行器记录首个可比较的插槽与触发次数。
 
+固定 EMA 的幅度消融将 prompt 参考范数保留在同一 mask provider 中，缩放读出不写回 M。研究运行器在模型输入处验实际槽位，原子提交与缓存复用仍由解码器负责。
+
 # 一、目录原则与范围
 `spec_mtp` 与每个 `studies/<name>/` 都按 RPipe 的两柱组织：`structure/` 定义一次 Run 由什么组成，`flow/` 运行 Study 的阶段链。除 `__init__.py`、`__main__.py` 与薄入口外，`src/spec_mtp/` 和 `studies/<name>/` 的顶层不得再有其他 `.py` 文件。`studies/__init__.py` 只做 Study 包标记。依赖下限保持 Python 3.10 与已固定的 Transformers，目录调整不授权升级依赖。
 
