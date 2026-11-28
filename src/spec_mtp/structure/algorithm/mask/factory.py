@@ -2,6 +2,7 @@
 
 from spec_mtp.structure.algorithm.mask.trajectory import InputTrajectoryMaskProvider
 from spec_mtp.structure.algorithm.mask.output_trajectory import OutputTrajectoryMaskProvider
+from spec_mtp.structure.algorithm.mask.input_m_only import InputMOnlyMaskProvider
 
 from spec_mtp.structure.algorithm.mask.providers import (
     AlignedResidualKalman,
@@ -19,16 +20,26 @@ from spec_mtp.structure.algorithm.mask.providers import (
 
 
 def build_mask_provider(spec_cfg, embedding_table, generator=None, *, output_head=None):
-    if str(spec_cfg.get('method', 'esp')).lower() in ('input_trajectory', 'output_trajectory'):
+    method = str(spec_cfg.get('method', 'esp')).lower()
+    if method in ('input_m_only', 'input_trajectory', 'output_trajectory'):
         incompatible = ('observation', 'bonus_slot', 'correction', 'kalman_merge',
                         'kalman_align', 'hybrid_gain', 'output_kalman')
         if any(spec_cfg.get(key) is not None for key in incompatible):
-            raise ValueError('input_trajectory does not combine with mask corrections')
+            raise ValueError(f'{method} does not combine with mask corrections')
+        if method == 'input_m_only':
+            if spec_cfg.get('space', 'input') != 'input':
+                raise ValueError('input_m_only requires input space')
+            cfg = spec_cfg.get('m_only')
+            allowed = {'arm', 'alpha', 'beta', 'q_level', 'q_velocity', 'r', 'p0',
+                       'p0_velocity', 'initialization'}
+            if not isinstance(cfg, dict) or 'arm' not in cfg or not set(cfg) <= allowed:
+                raise ValueError('spec.m_only requires arm and known fields')
+            return InputMOnlyMaskProvider(spec_cfg.get('num_masks', 1), **cfg)
         cfg = spec_cfg.get('trajectory', {})
         allowed = {'kind', 'alpha', 'beta', 'anchor', 'horizon', 'q_level', 'q_velocity', 'r', 'p0'}
         if not isinstance(cfg, dict) or not set(cfg) <= allowed:
             raise ValueError('spec.trajectory has an unknown field or is not a mapping')
-        if str(spec_cfg.get('method')).lower() == 'output_trajectory':
+        if method == 'output_trajectory':
             return OutputTrajectoryMaskProvider(spec_cfg.get('num_masks', 1), embedding_table, output_head, **cfg)
         return InputTrajectoryMaskProvider(spec_cfg.get('num_masks', 1), **cfg)
     observation = spec_cfg.get('observation')
@@ -117,7 +128,6 @@ def build_mask_provider(spec_cfg, embedding_table, generator=None, *, output_hea
         base = build_mask_provider(base_cfg, embedding_table, generator)
         return ObservationBlendMaskProvider(base, embedding_table, observation['gain'],
                                             observation.get('condition', 'none'), observation.get('form', 'mean'))
-    method = str(spec_cfg.get('method', 'esp')).lower()
     num_masks = int(spec_cfg.get('num_masks', 1))
     if method == 'esp':
         mask_cfg = spec_cfg.get('mask', {})

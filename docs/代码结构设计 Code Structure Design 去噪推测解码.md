@@ -7,6 +7,8 @@
 
 已增加的 FrontierMaskProvider 位于 structure/algorithm/mask/frontier.py，来源仿射拟合和桥接位于 studies/trajectory_observation/structure/frontier_matrix.py，flow/frontier_matrix.py 只读配置转调。decode/loop.py 只新增可选策略 hook，未启用时维持原行为。它是历史独立来源方法，不接入当前四臂主比较。
 
+M-only 四臂由 `structure/algorithm/mask/input_m_only.py` 实现，在 `factory.py` 注册 `input_m_only`。策略向现有解码循环提供共享水平向量和逐 token 更新，两类 Kalman 分别保存逐维标量和对称 2×2 的独立项。`studies/trajectory_observation/flow/input_m_only.py` 承接固定开发配方、GPU 串行调度与原始 Run 取证。CPU 方程检查镜像 mask，提交时序检查复用 decode 镜像。
+
 # 一、目录原则与范围
 `spec_mtp` 与每个 `studies/<name>/` 都按 RPipe 的两柱组织：`structure/` 定义一次 Run 由什么组成，`flow/` 运行 Study 的阶段链。除 `__init__.py`、`__main__.py` 与薄入口外，`src/spec_mtp/` 和 `studies/<name>/` 的顶层不得再有其他 `.py` 文件。`studies/__init__.py` 只做 Study 包标记。依赖下限保持 Python 3.10 与已固定的 Transformers，目录调整不授权升级依赖。
 

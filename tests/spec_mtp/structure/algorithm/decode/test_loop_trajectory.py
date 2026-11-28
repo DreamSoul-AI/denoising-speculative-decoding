@@ -158,6 +158,39 @@ def test_partial_failure_reports_only_already_committed_accepts():
     assert not result.evidence_complete
 
 
+@pytest.mark.parametrize('eos,budget,reject,expected', [
+    ((4,), 12, False, [3, 4]),
+    ((), 5, False, [3, 4, 5, 6, 7]),
+    ((), 5, True, [3, 4, 5, 6, 7]),
+], ids=['eos-trim', 'budget-trim', 'rejected-drafts'])
+def test_m_only_commit_order_and_shared_slots(eos, budget, reject, expected):
+    model, sink = PositionSession(reject=reject), Sink()
+    config = spec() | {'method': 'input_m_only', 'm_only': {'arm': 'H1', 'alpha': .2, 'beta': .8}}
+    config.pop('trajectory')
+    provider = build_mask_provider(config, model.embedding_table)
+    request = DecodeRequest(Prompt('positions', (0, 1, 2)), config, max_new_tokens=budget, eos_ids=eos)
+    result = generate(request, model, provider, sink)
+    replay = build_mask_provider(config, model.embedding_table)
+    replay.init_from_prompt(model.embedding_table[:3])
+    torch.testing.assert_close(model.blocks[0][0, 3:], replay.M.repeat(2, 1))
+    previous = model.embedding_table[2]
+    first = model.embedding_table[expected[0]]
+    replay.on_token_committed(first, previous)
+    previous = first
+    for block, trace in zip(model.blocks[1:], result.stats['trace'], strict=True):
+        owners = block.shape[1] // 3
+        torch.testing.assert_close(block[0, owners:], replay.M.repeat(2 * owners, 1))
+        for token in trace['committed_tokens']:
+            observation = model.embedding_table[token]
+            replay.on_token_committed(observation, previous)
+            previous = observation
+    assert list(result.committed) == expected and provider.committed_steps == len(expected)
+    torch.testing.assert_close(provider.M, replay.M)
+    torch.testing.assert_close(provider.V, replay.V)
+    verdict = audit_run(sink.rows, request.sources)
+    assert verdict.argmax_coverage and verdict.argmax_correctness
+
+
 @pytest.mark.parametrize('kind', ['order0', 'difference', 'holt', 'kalman', 'fixed_gain'])
 @pytest.mark.parametrize('mode', ['static', 'dynamic'])
 def test_tiny_transformer_committed_argmax_and_cpu_ar_diagnostic(kind, mode):

@@ -76,6 +76,8 @@ flowchart LR
 
 输入轨迹策略单独拥有每条 prompt 的 M、V、上次正式观测和提交步数。共同初始化为 prompt 均值与零速度；差分观测起点为 prompt 最后一个 embedding。Kalman 采用每个 embedding 分量的二状态模型，共享一个二阶协方差，固定 Q/R；该简化不宣称跨分量最优或基于残差自适应噪声。稳态冻结增益须实际收敛，否则拒绝配置。
 
+当前 M-only 策略统一从已提交状态读取共享 M。零阶与水平—趋势 Kalman 分别维护每维标量 P 与 2×2 P，在线递推协方差，Q/R 在推理前冻结。prefill 首 token 和后续保留的修正或 bonus 沿用公共提交事件，各产生一次更新。所有候选枝、KV、验证与结束裁剪仍由公共解码器管理。
+
 `covariance`、`process_noise` 与 `measurement_noise` 保存共同尺度下的归一化 P/Q/R。实际 P、Q、R 同乘正数 s² 不改变 G，因此输入版直接递推无量纲系数，不声称已经从 fit 数据识别绝对噪声或得到物理单位下的 P。默认 P0=I、Q=diag(0.01,0.01)、R=1；冻结增益模式从同样参数求稳态，再以稳态 P/G 开始状态修正，M/V 的共同初值保持不变。
 
 `masks()` 为 prefill 给出一基 slot 距离的预测，`masks_for_tree(tree)` 为 root 和各节点 owner 给出 `[owner, slot, embedding]`，真实距离为 `owner_depth + slot`；可显式切到仅 slot 的受控布局。二者都是纯读取。只有 decoder 对 EOS／预算裁剪后实际提交的输入 embedding 可以修正正式状态，bonus 也逐 token 修正。新策略不与旧 observation／K wrappers 自动组合。

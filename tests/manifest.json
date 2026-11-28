@@ -3776,6 +3776,30 @@
       ]
     },
     {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_m_only.py::test_kalman_matches_dimensionwise_reference",
+      "target": "spec_mtp.structure.algorithm.mask.input_m_only",
+      "level": "unit",
+      "tags": [
+        "offline_cpu"
+      ]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_m_only.py::test_holt_beta_conventions_and_pure_readout",
+      "target": "spec_mtp.structure.algorithm.mask.input_m_only",
+      "level": "unit",
+      "tags": [
+        "offline_cpu"
+      ]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_m_only.py::test_ordered_prompt_enters_state_once_and_does_not_count_as_commits",
+      "target": "spec_mtp.structure.algorithm.mask.input_m_only",
+      "level": "unit",
+      "tags": [
+        "offline_cpu"
+      ]
+    },
+    {
       "test_id": "tests/spec_mtp/structure/algorithm/mask/test_trajectory.py::test_zero_order_matches_esp_under_common_initialization",
       "target": "spec_mtp.structure.algorithm.mask",
       "level": "unit",
@@ -3881,6 +3905,14 @@
     },
     {
       "test_id": "tests/spec_mtp/structure/algorithm/decode/test_loop_trajectory.py::test_partial_failure_reports_only_already_committed_accepts",
+      "target": "spec_mtp.structure.algorithm.decode",
+      "level": "integration",
+      "tags": [
+        "offline_cpu"
+      ]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/decode/test_loop_trajectory.py::test_m_only_commit_order_and_shared_slots",
       "target": "spec_mtp.structure.algorithm.decode",
       "level": "integration",
       "tags": [
