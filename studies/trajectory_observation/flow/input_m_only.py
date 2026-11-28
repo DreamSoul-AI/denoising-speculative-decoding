@@ -104,16 +104,19 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
     prefill_levels, steps_at_forward, gain_trace = [], [], []
     earlier_probe_hashes = []
     first_group_probe = None
+    prefill_norm_probe = None
     max_block_positions = 0
     decode_positions = 0
 
     def check_slots(_model, arguments):
-        nonlocal max_block_positions, decode_positions, first_group_probe
+        nonlocal max_block_positions, decode_positions, first_group_probe, prefill_norm_probe
         embeds = arguments[0][0]
         first = not steps_at_forward
         hard_count = len(request.prompt.input_ids) if first else len(embeds) // 3
         masks = embeds[hard_count:]
-        expected = provider.M.to(embeds).expand(2 if first else hard_count * 2, -1)
+        readout = getattr(provider, 'probe_level', None)
+        level = readout() if readout is not None else provider.M
+        expected = level.to(embeds).expand(2 if first else hard_count * 2, -1)
         if not torch.equal(masks, expected):
             raise ValueError('forward did not use shared M for all probe slots')
         group_size = provider.committed_steps - steps_at_forward[-1] if len(steps_at_forward) > 1 else 0
@@ -128,6 +131,10 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
                 earlier_probe_hashes.append(hashlib.sha256(masks[0].float().cpu().numpy().tobytes()).hexdigest())
         steps_at_forward.append(provider.committed_steps)
         if first:
+            if config.get('norm_probe_audit'):
+                target = torch.linalg.vector_norm(embeds[:hard_count], dim=1, dtype=torch.float64).median()
+                prefill_norm_probe = {'prompt_l2_median': target.item(), 'state': provider.M.tolist(),
+                                      'readout': level.tolist(), 'input_embedding': masks[0].float().tolist()}
             if provider.initialization == 'tail_half_mean':
                 expected_level = embeds[hard_count // 2:hard_count].float().mean(0)
                 if not torch.equal(provider.M, expected_level):
@@ -175,6 +182,8 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
                                                         for trace in stats['trace'][:-1])
         row['before_first_group_probe_sha256'] = earlier_probe_hashes
         row['first_multi_commit_probe'] = first_group_probe
+    if prefill_norm_probe is not None:
+        row['prefill_norm_probe'] = prefill_norm_probe
     return row
 
 
@@ -237,6 +246,8 @@ def _run_loaded(args, model, prompts, model_members, started):
         arms = {'mean': spec, 'ordered': {**spec, 'm_only': {**spec['m_only'], 'initialization': 'ordered_prompt'}}}
     if any(spec.get('m_only', {}).get('round_weighting') == 'last' for spec in arms.values()):
         config['round_probe_audit'] = True
+    if any(spec.get('m_only', {}).get('probe_norm') == 'prompt_median' for spec in arms.values()):
+        config['norm_probe_audit'] = True
     write_json(args.output / 'config.json', config)
     write_json(args.output / 'arms.json', arms)
     sources = {'code': file_hash(args.source_manifest), 'inputs': file_hash(args.inputs),

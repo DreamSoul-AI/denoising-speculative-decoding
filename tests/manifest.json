@@ -3800,6 +3800,22 @@
       ]
     },
     {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_m_only.py::test_prompt_norm_changes_amplitude_without_changing_ema_state",
+      "target": "spec_mtp.structure.algorithm.mask.input_m_only",
+      "level": "unit",
+      "tags": [
+        "offline_cpu"
+      ]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_m_only.py::test_prompt_norm_keeps_readout_for_zero_state_or_reference",
+      "target": "spec_mtp.structure.algorithm.mask.input_m_only",
+      "level": "unit",
+      "tags": [
+        "offline_cpu"
+      ]
+    },
+    {
       "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_m_only.py::test_round_last_keeps_prefill_and_singleton_ema_and_preserves_mass",
       "target": "spec_mtp.structure.algorithm.mask.input_m_only",
       "level": "unit",

@@ -178,5 +178,31 @@ class RoundLastInputMaskProvider(InputMOnlyMaskProvider):
         return self.masks().unsqueeze(0).expand(1 + tree.num_nodes, -1, -1)
 
 
+class PromptNormInputMaskProvider(InputMOnlyMaskProvider):
+    """Keep E0's state and normalize only the shared readout amplitude."""
+
+    def __init__(self, num_masks, *, arm, alpha=.1, initialization='mean_prompt'):
+        if arm != 'E0':
+            raise ValueError('prompt median readout requires fixed E0')
+        super().__init__(num_masks, arm=arm, alpha=alpha, initialization=initialization)
+
+    def init_from_prompt(self, prompt_embeds, generator=None):
+        super().init_from_prompt(prompt_embeds, generator)
+        self.target_probe_norm = torch.linalg.vector_norm(prompt_embeds.detach(), dim=1, dtype=torch.float64).median()
+
+    def probe_level(self):
+        if self.M is None:
+            raise RuntimeError('input_m_only must initialize before filling probe slots')
+        level = self.M.to(dtype=torch.float64)
+        norm = torch.linalg.vector_norm(level)
+        active = (norm > 0) & (self.target_probe_norm > 0)
+        safe_norm = torch.where(active, norm, 1.)
+        scale = torch.where(active, self.target_probe_norm / safe_norm, 1.)
+        return (level * scale).to(self.M.dtype)
+
+    def masks(self):
+        return self.probe_level().repeat(self.num_masks, 1)
+
+
 def _finite_number(value):
     return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)

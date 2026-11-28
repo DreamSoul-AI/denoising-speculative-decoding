@@ -2,7 +2,11 @@
 
 from spec_mtp.structure.algorithm.mask.trajectory import InputTrajectoryMaskProvider
 from spec_mtp.structure.algorithm.mask.output_trajectory import OutputTrajectoryMaskProvider
-from spec_mtp.structure.algorithm.mask.input_m_only import InputMOnlyMaskProvider, RoundLastInputMaskProvider
+from spec_mtp.structure.algorithm.mask.input_m_only import (
+    InputMOnlyMaskProvider,
+    PromptNormInputMaskProvider,
+    RoundLastInputMaskProvider,
+)
 
 from spec_mtp.structure.algorithm.mask.providers import (
     AlignedResidualKalman,
@@ -31,16 +35,23 @@ def build_mask_provider(spec_cfg, embedding_table, generator=None, *, output_hea
                 raise ValueError('input_m_only requires input space')
             cfg = spec_cfg.get('m_only')
             allowed = {'arm', 'alpha', 'beta', 'q_level', 'q_velocity', 'r', 'p0',
-                       'p0_velocity', 'initialization', 'round_weighting'}
+                       'p0_velocity', 'initialization', 'round_weighting', 'probe_norm'}
             if not isinstance(cfg, dict) or 'arm' not in cfg or not set(cfg) <= allowed:
                 raise ValueError('spec.m_only requires arm and known fields')
             cfg = dict(cfg)
             weighting = cfg.pop('round_weighting', 'per_token')
-            if weighting == 'last' and set(cfg) <= {'arm', 'alpha', 'initialization'}:
-                return RoundLastInputMaskProvider(spec_cfg.get('num_masks', 1), **cfg)
+            norm = cfg.pop('probe_norm', 'state')
+            num_masks = spec_cfg.get('num_masks', 1)
+            e0_fields = set(cfg) <= {'arm', 'alpha', 'initialization'}
+            if weighting == 'last' and norm == 'state' and e0_fields:
+                return RoundLastInputMaskProvider(num_masks, **cfg)
+            if norm == 'prompt_median' and weighting == 'per_token' and e0_fields:
+                return PromptNormInputMaskProvider(num_masks, **cfg)
             if weighting != 'per_token':
                 raise ValueError('m_only round weighting must be per_token or fixed E0 last')
-            return InputMOnlyMaskProvider(spec_cfg.get('num_masks', 1), **cfg)
+            if norm != 'state':
+                raise ValueError('m_only probe norm must be state or fixed E0 prompt_median')
+            return InputMOnlyMaskProvider(num_masks, **cfg)
         cfg = spec_cfg.get('trajectory', {})
         allowed = {'kind', 'alpha', 'beta', 'anchor', 'horizon', 'q_level', 'q_velocity', 'r', 'p0'}
         if not isinstance(cfg, dict) or not set(cfg) <= allowed:

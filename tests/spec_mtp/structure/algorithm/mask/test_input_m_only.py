@@ -5,7 +5,11 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from spec_mtp.structure.algorithm.mask.input_m_only import InputMOnlyMaskProvider, RoundLastInputMaskProvider
+from spec_mtp.structure.algorithm.mask.input_m_only import (
+    InputMOnlyMaskProvider,
+    PromptNormInputMaskProvider,
+    RoundLastInputMaskProvider,
+)
 from spec_mtp.structure.algorithm.mask.trajectory import covariance_step
 
 
@@ -107,6 +111,34 @@ def test_round_last_keeps_prefill_and_singleton_ema_and_preserves_mass():
     torch.testing.assert_close(base.M, .81 * before + .09 * first + .1 * final)
     assert last.last_probe_group_size == 2
     assert last.committed_steps == base.committed_steps == 4
+
+
+def test_prompt_norm_changes_amplitude_without_changing_ema_state():
+    prompt = torch.tensor([[0., 3.], [4., 0.]])
+    base = InputMOnlyMaskProvider(2, arm='E0')
+    normalized = PromptNormInputMaskProvider(2, arm='E0')
+    for provider in (base, normalized):
+        provider.init_from_prompt(prompt)
+    torch.testing.assert_close(normalized.masks(), torch.tensor([[2.4, 1.8], [2.4, 1.8]]))
+    for provider in (base, normalized):
+        provider.on_token_committed(torch.tensor([1., -2.]), prompt[-1])
+    assert torch.equal(base.M, normalized.M) and base.committed_steps == normalized.committed_steps == 1
+    mask = normalized.masks()[0]
+    torch.testing.assert_close(mask, base.M * (3 / base.M.norm()))
+    torch.testing.assert_close(mask.norm(), torch.tensor(3.))
+    for provider in (base, normalized):
+        provider.on_token_committed(torch.tensor([40., 0.]), prompt[-1])
+    assert base.M.norm() > 3
+    assert torch.equal(base.M, normalized.M)
+    torch.testing.assert_close(normalized.masks()[0], base.M * (3 / base.M.norm()))
+
+
+@pytest.mark.parametrize('prompt', [torch.tensor([[1., 0.], [-1., 0.]]),
+                                    torch.tensor([[0., 0.], [1., 0.]])], ids=['zero-state', 'zero-reference'])
+def test_prompt_norm_keeps_readout_for_zero_state_or_reference(prompt):
+    provider = PromptNormInputMaskProvider(2, arm='E0')
+    provider.init_from_prompt(prompt)
+    torch.testing.assert_close(provider.masks(), provider.M.repeat(2, 1), rtol=0, atol=0)
 
 
 @pytest.mark.parametrize('q', [0., .1**2 / .9], ids=['zero-noise', 'nonzero-noise'])

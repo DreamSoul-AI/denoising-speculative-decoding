@@ -9,6 +9,8 @@
 
 M-only 四臂由 `structure/algorithm/mask/input_m_only.py` 实现，在 `factory.py` 注册 `input_m_only`。策略向现有解码循环提供共享水平向量和逐 token 更新，两类 Kalman 分别保存逐维标量和对称 2×2 的独立项。`studies/trajectory_observation/flow/input_m_only.py` 承接固定开发配方、GPU 串行调度与原始 Run 取证。CPU 方程检查镜像 mask，提交时序检查复用 decode 镜像。
 
+固定 EMA 的轮内加权试验沿用同一模块与注册入口。专用策略保留最近一次提交和尚未施加的轮内计数，仅在现有 `masks_for_tree` 被实际调用时合成下一共享插槽。终止状态的提交继续计数。研究运行器记录首个可比较的插槽与触发次数。
+
 # 一、目录原则与范围
 `spec_mtp` 与每个 `studies/<name>/` 都按 RPipe 的两柱组织：`structure/` 定义一次 Run 由什么组成，`flow/` 运行 Study 的阶段链。除 `__init__.py`、`__main__.py` 与薄入口外，`src/spec_mtp/` 和 `studies/<name>/` 的顶层不得再有其他 `.py` 文件。`studies/__init__.py` 只做 Study 包标记。依赖下限保持 Python 3.10 与已固定的 Transformers，目录调整不授权升级依赖。
 

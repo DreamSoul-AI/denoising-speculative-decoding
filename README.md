@@ -30,7 +30,11 @@
 
 第三方 ESP 来源树及 `ORIGIN.json` 保留，不能把它称为作者官方实现。原始 SpecBench 数据保留于 `datasets/spec_bench/question.jsonl`。
 
-共享 M 通过 `spec.method: input_m_only` 和 `spec.m_only.arm` 启用，臂名可选 E0、EK、H1、HK。Kalman 臂需显式给出冻结的 Q/R/P0，HK 另需趋势 Q 与 P0。当前四臂开发入口为 `python -m studies.trajectory_observation.flow.input_m_only`。旧的显式距离外推由 `input_trajectory` 继续提供。以下片段为旧接口的 Holt 配置。
+共享 M 通过 `spec.method: input_m_only` 和 `spec.m_only.arm` 启用，臂名可选 E0、EK、H1、HK。Kalman 臂需显式给出冻结的 Q/R/P0，HK 另需趋势 Q 与 P0。当前四臂开发入口为 `python -m studies.trajectory_observation.flow.input_m_only`。旧的显式距离外推由 `input_trajectory` 继续提供。
+
+E0 默认逐 token 更新。研究对照 `spec.m_only.round_weighting: last` 仅在存在下一探测块时，把上一轮保留观测的权重集中到末枚 token。逐次提交仍由原验证循环负责。 [研究计划](<docs/研究计划 Research Plan 去噪推测解码.md>)。
+
+以下片段选择旧接口的 Holt 配置。
 
 ```yaml
 spec:
