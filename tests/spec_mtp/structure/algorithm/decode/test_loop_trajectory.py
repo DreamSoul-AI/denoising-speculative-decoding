@@ -158,6 +158,39 @@ def test_partial_failure_reports_only_already_committed_accepts():
     assert not result.evidence_complete
 
 
+@pytest.mark.parametrize('eos,budget,reject,expected_group', [
+    ((), 6, False, 3),
+    ((), 4, False, 0),
+    ((5,), 9, False, 0),
+    ((), 5, True, 1),
+], ids=['bonus-before-next-probe', 'budget-terminal', 'eos-terminal', 'rejected-drafts'])
+def test_round_last_applies_only_retained_groups_with_next_probe(eos, budget, reject, expected_group):
+    model, sink = PositionSession(reject=reject), Sink()
+    config = spec() | {'method': 'input_m_only', 'm_only': {'arm': 'E0', 'round_weighting': 'last'}}
+    config.pop('trajectory')
+    provider = build_mask_provider(config, model.embedding_table)
+    request = DecodeRequest(Prompt('positions', (0, 1, 2)), config, max_new_tokens=budget, eos_ids=eos)
+    result = generate(request, model, provider, sink)
+    tokens = result.committed
+    level = model.embedding_table[:3].mean(0)
+    level = level + .1 * (model.embedding_table[tokens[0]] - level)
+    applied = 0
+    for i, embeds in enumerate(model.blocks[1:]):
+        if i > 0:
+            preceding = result.stats['trace'][i - 1]['committed_tokens']
+            applied = len(preceding)
+            level = level + (.1 if applied == 1 else 1 - .9**applied) * (
+                model.embedding_table[preceding[-1]] - level)
+        owners = embeds.shape[1] // 3
+        torch.testing.assert_close(embeds[0, owners:], level.repeat(2 * owners, 1), rtol=0, atol=0)
+    assert applied == provider.last_probe_group_size == expected_group
+    assert provider.committed_steps == len(tokens)
+    torch.testing.assert_close(provider.M, level, rtol=0, atol=0)
+    assert model.calls == 1 + result.stats['decode_calls']
+    verdict = audit_run(sink.rows, request.sources)
+    assert verdict.source_integrity and verdict.argmax_coverage and verdict.argmax_correctness
+
+
 @pytest.mark.parametrize('eos,budget,reject,expected', [
     ((4,), 12, False, [3, 4]),
     ((), 5, False, [3, 4, 5, 6, 7]),

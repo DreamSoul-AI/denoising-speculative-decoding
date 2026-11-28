@@ -102,11 +102,13 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
     provider = build_mask_provider(spec, model.embedding_table)
     sink = ProvenanceSink(path, model_members, model_info)
     prefill_levels, steps_at_forward, gain_trace = [], [], []
+    earlier_probe_hashes = []
+    first_group_probe = None
     max_block_positions = 0
     decode_positions = 0
 
     def check_slots(_model, arguments):
-        nonlocal max_block_positions, decode_positions
+        nonlocal max_block_positions, decode_positions, first_group_probe
         embeds = arguments[0][0]
         first = not steps_at_forward
         hard_count = len(request.prompt.input_ids) if first else len(embeds) // 3
@@ -114,6 +116,16 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
         expected = provider.M.to(embeds).expand(2 if first else hard_count * 2, -1)
         if not torch.equal(masks, expected):
             raise ValueError('forward did not use shared M for all probe slots')
+        group_size = provider.committed_steps - steps_at_forward[-1] if len(steps_at_forward) > 1 else 0
+        if (hasattr(provider, 'last_probe_group_size') and provider.last_probe_group_size != group_size):
+            raise ValueError('round-last weighting did not match actual retained commits')
+        if config.get('round_probe_audit') and first_group_probe is None:
+            if group_size > 1:
+                first_group_probe = {'forward': len(steps_at_forward), 'committed_steps': provider.committed_steps,
+                                     'group_size': group_size, 'level': provider.M.tolist(),
+                                     'input_embedding': masks[0].float().tolist()}
+            else:
+                earlier_probe_hashes.append(hashlib.sha256(masks[0].float().cpu().numpy().tobytes()).hexdigest())
         steps_at_forward.append(provider.committed_steps)
         if first:
             if provider.initialization == 'tail_half_mean':
@@ -149,7 +161,7 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
             or provider.committed_steps != len(result.committed)):
         raise ValueError(f'{arm}/{item["qid"]}: commit or verification schedule differs')
     check_covariance(provider)
-    return {'qid': item['qid'], 'category': item['category'], 'arm': arm,
+    row = {'qid': item['qid'], 'category': item['category'], 'arm': arm,
             'split': 'confirm' if config['phase'] == 'confirm' else 'dev',
             **{k: metrics[k] for k in ('A', 'C', 'S')}, 'N': len(result.committed),
             'tokens': list(result.committed), 'raw': path.name, 'initial_level_sha256': prefill_levels[0],
@@ -158,6 +170,12 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
             'prefill_positions': len(request.prompt.input_ids) + 2, 'decode_positions': decode_positions,
             'state_updates': provider.committed_steps,
             'termination': result.termination_reason, 't0': True, 'early_gains': gain_trace}
+    if config.get('round_probe_audit'):
+        row['multi_commit_rounds_with_next_probe'] = sum(len(trace['committed_tokens']) > 1
+                                                        for trace in stats['trace'][:-1])
+        row['before_first_group_probe_sha256'] = earlier_probe_hashes
+        row['first_multi_commit_probe'] = first_group_probe
+    return row
 
 
 def run(args):
@@ -217,6 +235,8 @@ def _run_loaded(args, model, prompts, model_members, started):
     if args.phase == 'warmup':
         spec = arms[args.warmup_arm]
         arms = {'mean': spec, 'ordered': {**spec, 'm_only': {**spec['m_only'], 'initialization': 'ordered_prompt'}}}
+    if any(spec.get('m_only', {}).get('round_weighting') == 'last' for spec in arms.values()):
+        config['round_probe_audit'] = True
     write_json(args.output / 'config.json', config)
     write_json(args.output / 'arms.json', arms)
     sources = {'code': file_hash(args.source_manifest), 'inputs': file_hash(args.inputs),

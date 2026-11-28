@@ -1,9 +1,11 @@
 """CPU equations for shared-level input probes."""
 
+from types import SimpleNamespace
+
 import pytest
 import torch
 
-from spec_mtp.structure.algorithm.mask.input_m_only import InputMOnlyMaskProvider
+from spec_mtp.structure.algorithm.mask.input_m_only import InputMOnlyMaskProvider, RoundLastInputMaskProvider
 from spec_mtp.structure.algorithm.mask.trajectory import covariance_step
 
 
@@ -78,6 +80,33 @@ def test_tail_half_mean_changes_only_initial_ema_state(observations, expected):
     provider.on_token_committed(torch.tensor([15.]), prompt[-1])
     torch.testing.assert_close(provider.masks(), torch.full((2, 1), .9 * expected + .1 * 15.))
     assert provider.committed_steps == 1
+
+
+def test_round_last_keeps_prefill_and_singleton_ema_and_preserves_mass():
+    base = InputMOnlyMaskProvider(2, arm='E0')
+    last = RoundLastInputMaskProvider(2, arm='E0')
+    prompt = torch.tensor([[0., 2.], [2., 4.]])
+    tree = SimpleNamespace(num_nodes=3)
+    for provider in (base, last):
+        provider.init_from_prompt(prompt)
+        provider.on_token_committed(torch.tensor([3., 7.]), prompt[-1])
+    assert torch.equal(last.masks_for_tree(tree)[0], base.masks())
+    for provider in (base, last):
+        provider.on_token_committed(torch.tensor([5., -2.]), torch.zeros(2))
+    assert torch.equal(last.masks_for_tree(tree)[0], base.masks())
+    before = last.M.clone()
+    first = torch.tensor([-1., 3.])
+    final = torch.tensor([9., 1.])
+    for provider in (base, last):
+        provider.on_token_committed(first, torch.zeros(2))
+        provider.on_token_committed(final, first)
+    assert torch.equal(last.M, before)
+    masks = last.masks_for_tree(tree)
+    expected = .81 * before + .19 * final
+    torch.testing.assert_close(masks, expected.expand(4, 2, -1))
+    torch.testing.assert_close(base.M, .81 * before + .09 * first + .1 * final)
+    assert last.last_probe_group_size == 2
+    assert last.committed_steps == base.committed_steps == 4
 
 
 @pytest.mark.parametrize('q', [0., .1**2 / .9], ids=['zero-noise', 'nonzero-noise'])

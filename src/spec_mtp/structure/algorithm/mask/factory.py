@@ -2,7 +2,7 @@
 
 from spec_mtp.structure.algorithm.mask.trajectory import InputTrajectoryMaskProvider
 from spec_mtp.structure.algorithm.mask.output_trajectory import OutputTrajectoryMaskProvider
-from spec_mtp.structure.algorithm.mask.input_m_only import InputMOnlyMaskProvider
+from spec_mtp.structure.algorithm.mask.input_m_only import InputMOnlyMaskProvider, RoundLastInputMaskProvider
 
 from spec_mtp.structure.algorithm.mask.providers import (
     AlignedResidualKalman,
@@ -31,9 +31,15 @@ def build_mask_provider(spec_cfg, embedding_table, generator=None, *, output_hea
                 raise ValueError('input_m_only requires input space')
             cfg = spec_cfg.get('m_only')
             allowed = {'arm', 'alpha', 'beta', 'q_level', 'q_velocity', 'r', 'p0',
-                       'p0_velocity', 'initialization'}
+                       'p0_velocity', 'initialization', 'round_weighting'}
             if not isinstance(cfg, dict) or 'arm' not in cfg or not set(cfg) <= allowed:
                 raise ValueError('spec.m_only requires arm and known fields')
+            cfg = dict(cfg)
+            weighting = cfg.pop('round_weighting', 'per_token')
+            if weighting == 'last' and set(cfg) <= {'arm', 'alpha', 'initialization'}:
+                return RoundLastInputMaskProvider(spec_cfg.get('num_masks', 1), **cfg)
+            if weighting != 'per_token':
+                raise ValueError('m_only round weighting must be per_token or fixed E0 last')
             return InputMOnlyMaskProvider(spec_cfg.get('num_masks', 1), **cfg)
         cfg = spec_cfg.get('trajectory', {})
         allowed = {'kind', 'alpha', 'beta', 'anchor', 'horizon', 'q_level', 'q_velocity', 'r', 'p0'}

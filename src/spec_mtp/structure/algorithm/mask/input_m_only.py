@@ -94,13 +94,16 @@ class InputMOnlyMaskProvider:
         return self.M.repeat(self.num_masks, 1)
 
     def on_token_committed(self, new_embed, prev_embed):
+        self._update(self._committed_embedding(new_embed))
+        self.committed_steps += 1
+
+    def _committed_embedding(self, new_embed, *, copy=False):
         if self.M is None:
             raise RuntimeError('input_m_only must initialize before commit')
-        observation = new_embed.detach().to(self.M)
+        observation = new_embed.detach().to(self.M, copy=copy)
         if observation.shape != self.M.shape or not torch.isfinite(observation).all():
             raise ValueError('input_m_only requires a finite matching observation')
-        self._update(observation)
-        self.committed_steps += 1
+        return observation
 
     def _update(self, observation):
         prediction = self.M + self.V if self.trend else self.M
@@ -134,6 +137,45 @@ class InputMOnlyMaskProvider:
         if not torch.isfinite(state).all():
             raise ValueError('input_m_only state became nonfinite')
         self.M, self.V, self.covariance, self.gain = level, trend, covariance, gain
+
+
+class RoundLastInputMaskProvider(InputMOnlyMaskProvider):
+    """Keep E0's old-state decay and put each round's new mass on its last commit."""
+
+    def __init__(self, num_masks, *, arm, alpha=.1, initialization='mean_prompt'):
+        if arm != 'E0':
+            raise ValueError('round-last weighting requires fixed E0')
+        super().__init__(num_masks, arm=arm, alpha=alpha, initialization=initialization)
+
+    def init_from_prompt(self, prompt_embeds, generator=None):
+        super().init_from_prompt(prompt_embeds, generator)
+        self._pending_embedding = None
+        self._pending_count = 0
+        self.last_probe_group_size = 0
+
+    def on_token_committed(self, new_embed, prev_embed):
+        if self.committed_steps == 0:
+            super().on_token_committed(new_embed, prev_embed)
+        else:
+            self._pending_embedding = self._committed_embedding(new_embed, copy=True)
+            self._pending_count += 1
+            self.committed_steps += 1
+
+    def masks_for_tree(self, tree):
+        # The decoder reaches this hook only when it will assemble another probe block.
+        n = self._pending_count
+        self.last_probe_group_size = n
+        if n == 1:
+            self._update(self._pending_embedding)
+        elif n > 1:
+            gain = 1 - (1 - self.alpha)**n
+            level = self.M + gain * (self._pending_embedding - self.M)
+            if not torch.isfinite(level).all():
+                raise ValueError('round-last input_m_only state became nonfinite')
+            self.M = level
+        self._pending_embedding = None
+        self._pending_count = 0
+        return self.masks().unsqueeze(0).expand(1 + tree.num_nodes, -1, -1)
 
 
 def _finite_number(value):

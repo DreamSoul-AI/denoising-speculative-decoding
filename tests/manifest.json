@@ -3800,6 +3800,14 @@
       ]
     },
     {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_m_only.py::test_round_last_keeps_prefill_and_singleton_ema_and_preserves_mass",
+      "target": "spec_mtp.structure.algorithm.mask.input_m_only",
+      "level": "unit",
+      "tags": [
+        "offline_cpu"
+      ]
+    },
+    {
       "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_m_only.py::test_tail_half_mean_changes_only_initial_ema_state",
       "target": "spec_mtp.structure.algorithm.mask.input_m_only",
       "level": "unit",
@@ -3921,6 +3929,14 @@
     },
     {
       "test_id": "tests/spec_mtp/structure/algorithm/decode/test_loop_trajectory.py::test_partial_failure_reports_only_already_committed_accepts",
+      "target": "spec_mtp.structure.algorithm.decode",
+      "level": "integration",
+      "tags": [
+        "offline_cpu"
+      ]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/decode/test_loop_trajectory.py::test_round_last_applies_only_retained_groups_with_next_probe",
       "target": "spec_mtp.structure.algorithm.decode",
       "level": "integration",
       "tags": [
