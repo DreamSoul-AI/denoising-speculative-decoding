@@ -103,9 +103,10 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
     sink = ProvenanceSink(path, model_members, model_info)
     prefill_levels, steps_at_forward, gain_trace = [], [], []
     max_block_positions = 0
+    decode_positions = 0
 
     def check_slots(_model, arguments):
-        nonlocal max_block_positions
+        nonlocal max_block_positions, decode_positions
         embeds = arguments[0][0]
         first = not steps_at_forward
         hard_count = len(request.prompt.input_ids) if first else len(embeds) // 3
@@ -118,6 +119,7 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
             prefill_levels.append(hashlib.sha256(provider.M.cpu().numpy().tobytes()).hexdigest())
         else:
             max_block_positions = max(max_block_positions, len(embeds))
+            decode_positions += len(embeds)
         if provider.gain is not None and len(gain_trace) < 8:
             gain = provider.gain.reshape(-1, provider.M.numel())
             gain_trace.append({'step': provider.committed_steps, 'min': gain.amin(dim=1).tolist(),
@@ -143,10 +145,13 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
             or provider.committed_steps != len(result.committed)):
         raise ValueError(f'{arm}/{item["qid"]}: commit or verification schedule differs')
     check_covariance(provider)
-    return {'qid': item['qid'], 'category': item['category'], 'arm': arm, 'split': 'dev',
+    return {'qid': item['qid'], 'category': item['category'], 'arm': arm,
+            'split': 'confirm' if config['phase'] == 'confirm' else 'dev',
             **{k: metrics[k] for k in ('A', 'C', 'S')}, 'N': len(result.committed),
             'tokens': list(result.committed), 'raw': path.name, 'initial_level_sha256': prefill_levels[0],
             'forwards': len(steps_at_forward), 'max_block_positions': max_block_positions,
+            'prefill_positions': len(request.prompt.input_ids) + 2, 'decode_positions': decode_positions,
+            'state_updates': provider.committed_steps,
             'termination': result.termination_reason, 't0': True, 'early_gains': gain_trace}
 
 
@@ -238,7 +243,7 @@ def main():
     prep = commands.add_parser('prepare')
     for field in ('model', 'dolly', 'prior', 'output'):
         prep.add_argument(f'--{field}', type=Path, required=True)
-    for phase in ('pilot', 'dev', 'warmup'):
+    for phase in ('pilot', 'dev', 'warmup', 'confirm'):
         command = commands.add_parser(phase)
         for field in ('model', 'model-manifest', 'source-manifest', 'inputs', 'output'):
             command.add_argument(f'--{field}', type=Path, required=True)
