@@ -9,7 +9,7 @@
 
 当前已完成8B input/output固定八臂比较：input零阶τ=1.5030；output零阶1.2331、Kalman1.3011。output Kalman对自身零阶有正向差异，但这版固定读出下output整体落后input。条件、接受量和区间见[8B路线比较](<docs/研究记录 Research Record/2026-11-21 8B输入输出路线比较.md>)与[运行记录](<docs/运行记录 Run Record/2026-11-21 8B输入输出状态比较.md>)；4B E1保留在[首轮记录](<docs/研究记录 Research Record/2026-11-21 输入状态首轮比较.md>)。这些是历史显式外推与输出读出的结果，不是当前 M-only 四臂结果。下一步以[当前研究计划](<docs/研究计划 Research Plan 去噪推测解码.md>)为准，output 和额外融合暂缓。
 
-2026年11月27日研究定义已统一：[总体讨论与简图](<docs/研究记录 Research Record/2026-11-27 Input探测状态与四组方案.md>)、[EMA与Holt](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description EMA与Holt.md>)、[Kalman](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description Kalman.md>)。初始化、跨样本离线 calibration 和当前 prompt warm-up 分开，推理更新 M/P 或 M/V/P，Q/R 在线更新留待后续。新 M-only 四臂尚未实现或执行，不将历史配置改名当作完成。
+2026年11月29日已实现 `input_m_only` 并完成 Qwen3-4B 的16题四臂 CUDA 开发比较。EK 比 E0 多保留15个 draft、少用12次验证，HK 的 τ 与 EK 相同。固定 EK 对照后保留 prompt 均值初始化。8B 同题复核未复现 EK 的增量，E0 仍为默认参照。完整口径、T0 和数据边界见 [研究结论](<docs/研究记录 Research Record/2026-11-29 Input M-only 四臂开发结论.md>) 与 [运行记录](<docs/运行记录 Run Record/2026-11-29 Input M-only 四臂 CUDA 开发对照.md>)。算法见 [总体讨论与简图](<docs/研究记录 Research Record/2026-11-27 Input探测状态与四组方案.md>)、[EMA与Holt](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description EMA与Holt.md>) 与 [Kalman](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description Kalman.md>)。
 
 # 一、文档入口
 | **文档** | **维护内容** |
@@ -30,7 +30,7 @@
 
 第三方 ESP 来源树及 `ORIGIN.json` 保留，不能把它称为作者官方实现。原始 SpecBench 数据保留于 `datasets/spec_bench/question.jsonl`。
 
-以下是已实现的历史显式外推接口，仍按原协议使用；当前研究计划中的 M-only 读出及新 calibration 尚待按开发计划实现。输入轨迹通过现有 `spec` 配置启用，树、模型与输入来源沿用既有合同。例如以下片段选择 Holt：
+共享 M 通过 `spec.method: input_m_only` 和 `spec.m_only.arm` 启用，臂名可选 E0、EK、H1、HK。Kalman 臂需显式给出冻结的 Q/R/P0，HK 另需趋势 Q 与 P0。当前四臂开发入口为 `python -m studies.trajectory_observation.flow.input_m_only`。旧的显式距离外推由 `input_trajectory` 继续提供。以下片段为旧接口的 Holt 配置。
 
 ```yaml
 spec:
