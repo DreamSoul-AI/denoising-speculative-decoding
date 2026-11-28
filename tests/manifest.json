@@ -2375,6 +2375,146 @@
       ]
     },
     {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_coordinate.py::test_untied_solve_is_fp32_and_tied_alignment_is_identity",
+      "target": "spec_mtp.structure.algorithm.mask.input_coordinate.fit_input_alignment",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_coordinate.py::test_prediction_is_written_without_added_normalization_or_proxy_commit",
+      "target": "spec_mtp.structure.algorithm.mask.input_coordinate.InputCoordinateOutputProvider.masks_per_owner",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_coordinate.py::test_kalman_commit_uses_the_shared_joseph_step",
+      "target": "spec_mtp.structure.algorithm.mask.input_coordinate.covariance_step",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_coordinate.py::test_native_norm_stays_in_place_and_loop_writes_masks_without_extra_forward",
+      "target": "spec_mtp.structure.algorithm.decode.loop.SpecDecoder.generate",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_coordinate.py::test_eos_round_does_not_observe_or_add_a_forward",
+      "target": "spec_mtp.structure.algorithm.decode.loop.SpecDecoder.generate",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_coordinate.py::test_untied_model_uses_the_explicit_test_lambda_and_still_verifies_by_argmax",
+      "target": "spec_mtp.structure.algorithm.decode.loop.SpecDecoder.generate",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_coordinate.py::test_joint_prefill_cache_includes_prompt_and_masks",
+      "target": "spec_mtp.structure.algorithm.decode.loop.SpecDecoder.generate",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_coordinate.py::test_historical_provider_keeps_the_argmax_audit_on_the_block_walk",
+      "target": "spec_mtp.structure.algorithm.decode.loop.SpecDecoder.generate",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_documents_list_the_same_twelve_cells_as_the_code",
+      "target": "spec_mtp.structure.algorithm.mask.space_methods.COMBINATIONS",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_unavailable_cells_and_unregistered_name_stop_before_a_mask",
+      "target": "spec_mtp.structure.algorithm.mask.space_methods.build_space_method",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_default_esp_matches_explicit_input_esp_and_order0_with_the_same_update",
+      "target": "spec_mtp.structure.algorithm.mask.providers.ESPMaskProvider",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_difference_uses_smoothed_level_and_proxy_does_not_commit",
+      "target": "spec_mtp.structure.algorithm.mask.space_methods.InputTrajectoryProvider.proxy_slots",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_holt_gains_are_alpha_and_alpha_times_one_minus_beta",
+      "target": "spec_mtp.structure.algorithm.mask.space_methods.TrajectoryState.commit",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_two_state_kalman_exposes_qrp0_and_is_not_the_scalar_method",
+      "target": "spec_mtp.structure.algorithm.mask.space_methods.TrajectoryState",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_input_jason_degeneration_is_exact_and_future_slots_stay_pending",
+      "target": "spec_mtp.structure.algorithm.mask.space_methods.input_jason_same_position",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_output_jason_first_slot_uses_the_head_and_leaves_other_slots",
+      "target": "spec_mtp.structure.algorithm.mask.space_methods.output_jason_first_slot",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_loop_rejects_a_revision_that_changes_another_slot",
+      "target": "spec_mtp.structure.algorithm.decode.loop.SpecDecoder.generate",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_sampling_and_greedy_use_the_existing_row_rules",
+      "target": "spec_mtp.structure.algorithm.decode.loop.select_token",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_owner_slot_position_and_attention_follow_the_block_layout",
+      "target": "spec_mtp.structure.algorithm.decode.tree_attention.block_layout",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_esp_walk_accounts_forwards_cache_eos_and_budget_without_a_pure_bypass",
+      "target": "spec_mtp.structure.algorithm.decode.loop.SpecDecoder.generate",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_unknown_verification_is_rejected_and_the_default_is_esp_token_match",
+      "target": "spec_mtp.structure.algorithm.decode.loop.resolve_verification",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_offline_k_rejects_missing_path_and_unbound_metadata",
+      "target": "spec_mtp.structure.algorithm.mask.space_methods.admit_offline_k",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_loop_does_not_call_proxy_slots_and_legacy_keys_conflict",
+      "target": "spec_mtp.structure.algorithm.decode.loop",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_multistep_input_recurrences_match_an_independent_reference",
+      "target": "spec_mtp.structure.algorithm.mask.space_methods.TrajectoryState.commit",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_legacy_esp_and_scalar_kalman_keep_their_own_updates",
+      "target": "spec_mtp.structure.algorithm.mask.providers.KalmanMaskProvider",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_output_jason_decode_uses_the_nonroot_owner_first_slot",
+      "target": "spec_mtp.structure.algorithm.decode.loop.SpecDecoder._revise_first_slot",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_jason_diagnostics_are_bounded_and_clear_on_the_next_prompt",
+      "target": "spec_mtp.structure.algorithm.mask.space_methods.OutputJasonProvider.enable_diagnostics",
+      "tags": ["offline_cpu"]
+    },
+    {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_space_methods.py::test_output_calibration_is_optional_and_does_not_read_hf",
+      "target": "spec_mtp.structure.api.decode_api.require_output_calibration",
+      "tags": ["offline_cpu"]
+    },
+    {
       "test_id": "tests/spec_mtp/test_output_hidden.py::test_only_final_norm_matches_all_layer_reference_and_preserves_logits",
       "target": "spec_mtp",
       "tags": [

@@ -13,9 +13,16 @@ from spec_mtp.structure.algorithm.mask.providers import (
     OutputHiddenMaskProvider,
     VerifyCorrectionMaskProvider,
 )
+from spec_mtp.structure.algorithm.mask.space_methods import build_space_method, uses_space_matrix
 
 
 def build_mask_provider(spec_cfg, embedding_table, generator=None):
+    method_name = str(spec_cfg.get('method', 'esp')).lower()
+    if uses_space_matrix(spec_cfg):
+        blocked = ('observation', 'bonus_slot', 'correction', 'kalman_merge', 'kalman_align', 'hybrid_gain', 'output_kalman')
+        if any(spec_cfg.get(key) is not None for key in blocked):
+            raise ValueError('a space/method cell does not combine with other mask corrections')
+        return build_space_method(spec_cfg, embedding_table, generator)
     observation = spec_cfg.get('observation')
     bonus = spec_cfg.get('bonus_slot')
     correction = spec_cfg.get('correction')

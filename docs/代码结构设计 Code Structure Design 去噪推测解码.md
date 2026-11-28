@@ -1,5 +1,5 @@
 **去噪推测解码 代码结构设计**
-更新日期：2026年11月6日。当前选定的源码方向。行为与质量合同见 [架构设计](<架构设计 Architecture Design 去噪推测解码.md>)，实施差距与验收见 [开发计划](<开发计划 Development Plan 去噪推测解码.md>)，历史目录演进见 [开发记录](<开发记录 Development Record/INDEX.md>)。
+更新日期：2026年11月6日。2026年11月22日增补第六节，此前各节不改写。当前选定的源码方向。行为与质量合同见 [架构设计](<架构设计 Architecture Design 去噪推测解码.md>)，实施差距与验收见 [开发计划](<开发计划 Development Plan 去噪推测解码.md>)，历史目录演进见 [开发记录](<开发记录 Development Record/INDEX.md>)。
 
 # 一、划分依据
 研究者需要替换算法而保持输入、模型会话、验证观测及统计口径可比。因此科学合同、数据、模型、计算和产物分别拥有自己的状态，运行协调统一放在 flow。结构参考 RPipe，采用其 structure/flow 两柱，不复制参考仓库整套实现，不引入第二套运行器。
@@ -17,12 +17,12 @@
 | **位置** | **责任与状态** | **依赖边界** |
 | --- | --- | --- |
 | `src/spec_mtp/__init__.py`、`__main__.py`、`cli.py` | 包标识与命令转发 | 导入不执行研究或加载模型 |
-| `structure/api/decode_api.py` | Prompt、DecodeRequest/Result、AuditResult、ModelSession、MaskPolicy、ObservationSink 合同 | 仅标准库和合同自身，不导入实现 |
+| `structure/api/decode_api.py` | Prompt、DecodeRequest/Result、AuditResult、ModelSession、可选的 OutputCalibration、MaskPolicy、ObservationSink 合同 | 仅标准库和合同自身，不导入实现。`output_head` 与 `parameter_sha256` 不是每个会话的必选能力；缺失由 `require_output_calibration` 拒绝 |
 | `structure/control/` | 配置、Run 身份、阶段生命周期所需状态 | 不依赖 flow |
 | `structure/data/prompts.py` | SpecBench、本地输入、Dolly 的读取、渲染、编码与 EOS | 显式 tokenizer，不决定研究因素 |
 | `structure/model/hf_causal.py` | 本地 HF 会话、能力、cache、forward、close 及配置构建 | 不导入解码循环，Torch 在 NumPy 前加载 |
 | `structure/algorithm/decode/` | loop.py 的生成与验证，tree.py 的树构造和编辑，tree_attention.py 的注意力映射 | 只使用注入会话与策略，不导入具体 HF 接入 |
-| `structure/algorithm/mask/` | providers.py 的策略与提交状态，fit.py 的拟合数学，factory.py 的方法装配 | 块内预测不污染长期 committed 状态 |
+| `structure/algorithm/mask/` | providers.py 的既有策略与提交状态，space_methods.py 的空间×方法适用表，input_coordinate.py 的历史对齐与轨迹实现，fit.py 的拟合数学，factory.py 的方法装配 | 块内代理不写回长期状态。`input_coordinate` 不再是注册方法名；历史模块保留。十二格的公式与状态以第六节和 `space_methods.COMBINATIONS` 为准 |
 | `structure/algorithm/counts.py` | τ、接受数、配对和长度比较 | 纯计算，无文件读写、模型或阶段调度 |
 | `structure/artifact/observation.py` | JSONL 写入、来源核验、提交链审计 | 验证保存表示，不补造观测、不决定 Run 终态 |
 | `structure/artifact/` 其余模块 | 配置、结果、索引、来源和历史读端；provenance.file_sha256 统一流式哈希 | 保留真实持久化边界校验，兼容声明的 Python 3.10 |
@@ -216,3 +216,43 @@ make/schedule.py拥有本次成功登记的Popen直接worker句柄；取消回�
 中断组的运行控制回执继续由make/schedule.py私有publisher维护，落在外部Study的`scripts/launch-attempts/<attempt_id>/receipt.json`；它不写activity/jobs/Run Result或诊断日志，不计为科学完成或诊断固定份额。先清理所有已登记句柄，再x写partial.json、flush/fsync和发布；单件最多64KiB，失败余件保留不重试、不覆盖。仅成功发布后在原异常附cleanup_receipt_path，回执内只保存本组的派发前摘要、请求/直接退出事实与安全错误类别；未知停止不补零。回执发布本身不引入新模块或存储门面，原测试预算与5秒清理升级等待保持。
 
 显式Run预算复用SystemConfig.config和RunConfig身份哈希；make/schedule.py统一准入worker_timeout_seconds、绑定config摘要，并在预算组观察循环内只做进程poll/非阻塞wait和单调计时。默认无预算保原serial wait。监控先观察退出、再查仍运行者的最早期限，固定短间隔不超过最近余量；超时事实补入既有中断回执，直接退出仍独立确认，三项unknown不提升。共享launch及生成PS/Bash已委托同一launch_jobs，不新增CLI参数、dataclass、线程/进程管理模块或Study；direct run/run-one/FlowRunner只消费配置、不提供该launcher监控。
+
+# 六、空间与六方法
+现行合同有四维：空间、方法、验证名、执行是否已经接上。验证名只有 `esp_token_match`，写在 `spec.verification` 或 `eval.verification`；两边都省略时默认这个名字，未知值在 `SpecDecoder` 构造时拒绝。`loop.generate` 对已执行的格使用原 ESP 行走：联合 prefill、每轮一块前向、子节点 token 匹配、EOS 与预算截断、`keep_cache`。`model_forwards.prefill/block/extra` 是模型调用次数，`decode_calls` 是逻辑轮次。`proxy_slots` 只是提供者上的局部副本，`loop.py` 不调用它。无 `space` 的 `method=output_hidden` 和标量 `method=kalman` 仍走 `providers.py`，它们不是下面十二格的执行。普通 output 四格若执行，观测是 final norm hidden，状态预测之后经尚未选定的 inverse \(g\) 写回输入 mask。这和 Jason 只改下一棵草稿第 0 槽的 head 不是同一条路。\(g\)、untied 的 \(A\) 和尺度都还没有选定，所以这四格仍不执行。
+
+| **格** | **状态** | **代码** | **公式与状态** |
+| --- | --- | --- | --- |
+| input/esp=implementable | implementable | 未写 `space` 时仍走 `ESPMaskProvider`；写了 `space=input` 时构造同一个类 | `esp-input-mean-lam`。初始化为 prompt 嵌入均值。每次已提交嵌入 \(e\) 使各槽 \(m \leftarrow m+\lambda(e-m)\)。默认 \(\lambda=0.1\) |
+| output/esp=decision_pending | decision_pending | `build_space_method` 拒绝执行 | 没有选定公式。候选 `alias-of-input-esp-baseline` 是上一行的别名。候选 `hidden-level-update-same-as-order0-if-observation-matches` 只有在观测也改成同一隐藏序列时才与 output/order0 相同。两个候选都不能偷偷换成另一个 |
+| input/order0=implementable | implementable | `InputTrajectoryProvider`，`kind=order0` | `order0-input-ema-level`。\(M\) 从 prompt 均值开始，\(V=0\)，\(M \leftarrow M+\alpha(y-M)\)。槽位都是 \(M\)。\(\alpha=\lambda\) 且更新的是同一串已提交嵌入时，与 `esp-input-mean-lam` 相同 |
+| output/order0=adapter_pending | adapter_pending | 拒绝执行 | `order0-state-ema-level`。状态式 `M <- M + alpha*(y-M); V = 0; slot = M`。观测和适配都未选，所以不运行。历史 `output_hidden` 的均值范数映射不属于这一格 |
+| input/difference=implementable | implementable | `InputTrajectoryProvider`，`kind=difference` | `difference-input-smoothed-level-latest-innovation`。预测原点是平滑 \(M\)。速度 \(V \leftarrow \beta V+(1-\beta)(y-e_{last})\)。槽位 \(M+dV\)。`ema_velocity` 的 `level=last` 是旧锚点法，名称和实现都保持原样 |
+| output/difference=adapter_pending | adapter_pending | 拒绝执行 | `difference-state-smoothed-level-latest-innovation`。状态式 `M <- M + alpha*(y-M); V <- beta*V + (1-beta)*(y-last); slot = M + d*V`。这不是旧锚点法。适配未选 |
+| input/holt=implementable | implementable | `InputTrajectoryProvider`，`kind=holt` | `holt-input-alpha-alpha-one-minus-beta`。有效水平增益 \(\alpha\)，有效速度增益 \(\alpha(1-\beta)\)。\(V\) 从 0 开始 |
+| output/holt=adapter_pending | adapter_pending | 拒绝执行 | `holt-state-alpha-alpha-one-minus-beta`。状态式 `residual = y-(M+V); M <- M+V+alpha*residual; V <- V+alpha*(1-beta)*residual`。适配未选 |
+| input/kalman=implementable | implementable | 必须 `method=kalman` 且 `kalman_model=two_state` | `kalman-input-two-state-joseph`。共享 \(2\times2\) Joseph，\(F=[[1,1],[0,1]]\)，\(H=[1,0]\)，\(Q=\mathrm{diag}(q_{level},q_{velocity})\)，标量 \(R\)，\(P_0=p_0 I_2\)。省略 `space` 的旧 `method=kalman` 仍是 `KalmanMaskProvider` |
+| output/kalman=adapter_pending | adapter_pending | 拒绝执行 | `kalman-state-two-state-joseph`。状态式 `shared 2x2 Joseph; F=[[1,1],[0,1]]; H=[1,0]; Q=diag(q_level,q_velocity); scalar R; P0=p0*I`。不是标量随机游走。适配未选 |
+| input/jason=degenerate | degenerate | `input_jason_same_position` 可调用；`masks` 拒绝 | `jason-input-same-position-identity-zero`。\(K_{in}=[I;0]\)，结果是 \(h+(e(b)-m)\)。不接收拟合 \(K\)，不为未知未来输入填槽 |
+| output/jason=implementable | implementable | `OutputJasonProvider`。prefill 用位置 \(t\) 的 final norm、`masks[0]` 和 root token；其后非终止轮用最深接受节点的第一槽 hidden、`owner_masks[n_star,0]` 和该轮 bonus。head 改的是下一棵树的草稿，不改本块验证 logits | `jason-output-first-slot-head`。\(z=h+[e(b)-m;1]K\) 再经 `output_head`。\(K\) 须带 `tensor_sha256`、`calibration_origin`、`model_weights_sha256`、`probe=final_norm_first_slot`、`fit_target=next_root_final_norm_hidden_residual`、`readout_target=token_after_bonus`，并且 `label` 等于 readout。`fit_target` 是隐藏残差，`readout_target` 是 head 读出的 token。`calibration_origin` 只是声明。缺任一项或哈希不符就阻断。不读路径、不训练、不改其他槽。诊断默认不保留向量，开启后有上界，并在下一条 prompt 清空。参考 `.tmp/office-cli-method-audit-20261122/jason-534a79f9/`，不称为复现 |
+
+```mermaid
+flowchart TB
+  Config[spec.verification 默认 esp_token_match] --> Loop[loop.generate]
+  Factory[factory.build_mask_provider] --> Matrix[space_methods.COMBINATIONS]
+  Matrix --> EspIn[ESPMaskProvider]
+  Matrix --> Traj[InputTrajectoryProvider]
+  Matrix --> Jin[InputJasonDegeneration]
+  Matrix --> Jout[OutputJasonProvider]
+  Matrix --> Stopped[decision_pending 与 adapter_pending 拒绝执行]
+  Loop --> Prefill[联合 prefill 一次]
+  Prefill --> Verify[esp_token_match]
+  Loop --> Block[每轮一块前向]
+  Block --> Verify
+  Verify --> Cache[keep_cache 根和已接受节点]
+  Jout --> Head[output_head 只改下一棵草稿第 0 槽]
+  Head --> Seed[下一棵树的 mask logits seed]
+  Seed --> Block
+  Loop --> Counts[model_forwards 与 decode_calls 分开]
+```
+
+`input_coordinate.py` 保留历史实现对齐、Joseph 步和提供者。方法名 `input_coordinate` 被拒绝。循环不再拆 prefill，也不再把验证 logits 或 cache 换成逐 token 前向。直接注入历史对象也不会重新打开那条旁路。微型 CPU 测试镜像是 `tests/spec_mtp/structure/algorithm/mask/test_space_methods.py`。

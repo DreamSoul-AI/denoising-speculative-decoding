@@ -18,7 +18,7 @@ flowchart LR
 
 这是目标上下文/交互图，箭头表示使用或数据写入，不表示 import。科学包独立于执行框架，Study 适配向阶段链提交科学事实，执行终态由阶段协调者决定。源码目录、逻辑模块和进程分别描述。`spec_mtp` 与每个 Study 的目录都是 `structure/` 加 `flow/`：前者组成一次 Run，后者跑阶段链。顶层只留薄入口。这条目录规则以代码结构设计为准；要改它，先改那份文档。源码归属由代码结构设计维护。
 
-架构支持保存结果读取、来源追溯及已授权的工程验证。已收束的Kalman/EMA研究结论由唯一研究计划维护，不因结构维护重开；当前工程入口与计划分开说明，不把目标能力或旧计划当运行授权。固定ESP来源树、数据和旧Run保留。实际数值与模型验证用CUDA并记录设备，CPU运行安全合同；不另开算法方向、下载或自动恢复旧矩阵。
+架构支持保存结果读取、来源追溯及已授权的工程验证。已收束的Kalman/EMA研究结论由唯一研究计划维护，不因结构维护重开；当前工程入口与计划分开说明，不把目标能力或旧计划当运行授权。固定ESP来源树、数据和旧Run保留。正式数值与模型验证用CUDA并记录设备。2026-11-22 这一轮空间合同另有一个已授权例外：微型 CPU 上的确定性数值测试，用来核对公式、验证名和离线 K 准入。该例外不授权 GPU 实验、下载或自动恢复旧矩阵。CPU 安全合同仍然有效。
 ## （二）具体质量场景
 | **编号与目标** | **触发、期望响应** | **边界与验收信号** |
 | --- | --- | --- |
@@ -65,7 +65,26 @@ flowchart LR
 
 `ModelSession` 是进程内替换/假调用边界，不是网络协议。真实实现可以保留现有 HF 机制，假实现提供可控 logits 和 cache 观察。能力缺失即拒绝，不自动切换精度、后端、模型或云端。
 
-`mask_policy` 由装配或 Study 为每条 prompt 创建，提供初始化、块内预测和提交后更新，声明是否需要 normalized hidden。decoder 只使用其行为合同，不按 Study 名加载类。输入/输出 provider 保留不同的实际观测需求，不强制制造无用 hidden。K 当前 postcommit CPU pilot 只提取同位置表示对与回归，不经过真实 speculative slot，也不以该策略接口暗示已具备起草应用。
+`mask_policy` 由装配或 Study 为每条 prompt 创建，提供初始化、块内预测和提交后更新，声明是否需要 normalized hidden。decoder 只使用其行为合同，不按 Study 名加载类。输入/输出 provider 保留不同的实际观测需求，不强制制造无用 hidden。历史 postcommit CPU pilot 的 K 只提取同位置表示对与回归，不经过真实 speculative slot。现行 output/jason 是另一件事：只在 prefill 第一棵树和其后非终止轮的第一 mask 槽，用已准入的离线 K 改草稿 logits。head 只能经 `ModelSession.output_head` 取得，解码循环不读取 `model.hf`。缺 K、哈希或探针/标签元信息就拒绝。不训练 K，也不把校正扩到其他槽。`proxy_slots` 没有接入这条循环。省略 `space` 的标量 Kalman 与 `kalman_model=two_state` 的输入双状态滤波不是同一个方法。
+
+唯一已实现的验证名是 `esp_token_match`。配置省略时它就是默认值，未知值在 `SpecDecoder` 构造时拒绝。温度 0 仍取该行 argmax，温度大于 0 仍是既有多项式抽样，然后按子节点 token 匹配。不另造路径打分。联合 prefill、一块前向和 `keep_cache` 保持原 ESP。`model_forwards` 分开计 prefill、block、extra；`decode_calls` 仍是逻辑轮次。`output_head` 和 `parameter_sha256` 是 `OutputCalibration` 上的可选能力。没有这两项的会话仍可做原 ESP。Jason 需要它们时，缺能力就拒绝，不读取 `model.hf`，也不编造哈希或 head。Jason 的 head 只进入下一棵草稿，本块验证仍用 block logits。
+
+普通 output 的 order0、difference、Holt 和双状态 Kalman 若以后执行，结构是 final norm hidden 上的状态预测，再经 inverse \(g\) 写成输入 mask。旧 tied 径向映射可以作为兼容候选写进提案，但 \(g\)、untied 的 \(A\) 和尺度尚未选定，这四格现在不执行。output/esp 仍是别名与隐藏水平更新二选一。
+
+| **格** | **现行状态** |
+| --- | --- |
+| input/esp=implementable | 原输入嵌入 EMA，已执行 |
+| output/esp=decision_pending | 格保留。它既可以是 input/esp 的别名，也可以是隐藏状态上的水平更新。二者未选，都不执行 |
+| input/order0=implementable | 与 input/esp 在相同 \(\alpha=\lambda\) 和输入嵌入更新下相同 |
+| output/order0=adapter_pending | 水平递推已定义，适配未选，不执行 |
+| input/difference=implementable | 平滑 \(M\) 加最近观测速度。不是旧 last-anchor |
+| output/difference=adapter_pending | 同一递推，适配未选，不执行 |
+| input/holt=implementable | 增益 \(\alpha\) 与 \(\alpha(1-\beta)\) |
+| output/holt=adapter_pending | 增益已定义，适配未选，不执行 |
+| input/kalman=implementable | 只此双状态共享 \(2\times2\)。标量随机游走仍是无 `space` 的旧方法 |
+| output/kalman=adapter_pending | 双状态递推已定义，适配未选，不执行 |
+| input/jason=degenerate | 同位置 \(K=[I;0]\)。未来输入槽位不执行 |
+| output/jason=implementable | 第一槽与离线 K 准入。缺元信息则阻断 |
 ## （三）科学不变量
 - 每条生成有独立 committed 状态与 RNG，prompt 切换后不残留上一条 mask/KV。prefill 产生首 token，不能被漏审
 - 仅实际提交 token 更新 input mask 长期历史；输出长期状态仅使用已提交位置的真实 normalized hidden。预测 proxy 和块内模拟只活在当前块

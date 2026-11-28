@@ -83,6 +83,33 @@ class ModelSession(Protocol):
     def keep_cache(self, cache: Any, prefix_len: int, indices: list[int]) -> None: ...
 
 
+class OutputCalibration(Protocol):
+    """Optional capabilities. A session without them still satisfies ModelSession.
+
+    output_head returns the readout module. parameter_sha256 identifies the
+    in-process parameter bytes. Callers refuse a missing capability. They do
+    not read a private hf attribute and do not invent either value.
+    """
+
+    def output_head(self) -> Any: ...
+    def parameter_sha256(self) -> str: ...
+
+
+def require_output_calibration(session: Any) -> tuple[Any, str]:
+    """Return (head, parameter hash) or raise when either capability is absent."""
+    head_fn = getattr(session, 'output_head', None)
+    weight_fn = getattr(session, 'parameter_sha256', None)
+    if head_fn is None or weight_fn is None:
+        raise RuntimeError('session is missing optional output_head or parameter_sha256')
+    head = head_fn()
+    if head is None:
+        raise RuntimeError('session output_head is missing')
+    digest = weight_fn()
+    if not isinstance(digest, str) or not digest:
+        raise RuntimeError('session parameter_sha256 is missing')
+    return head, digest
+
+
 class MaskPolicy(Protocol):
     needs_hidden: bool
     def init_from_prompt(self, prompt_embeds: Any, generator: Any = None) -> None: ...

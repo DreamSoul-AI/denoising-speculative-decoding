@@ -1,6 +1,7 @@
 """Explicit HF model sessions and their physical cache operations."""
 
 
+import hashlib
 import os
 import random
 
@@ -217,6 +218,23 @@ class HFCausalLM(nn.Module):
     def embed(self, input_ids):
         """Token ids -> input embeddings e_i = E[x_i]."""
         return self.hf.get_input_embeddings()(input_ids)
+
+    def output_head(self):
+        """The session's output embedding module. Callers do not reach through hf."""
+        head = self.hf.get_output_embeddings()
+        if head is None:
+            raise RuntimeError('this session has no output head')
+        return head
+
+    def parameter_sha256(self):
+        """SHA256 of parameter names and their float32 CPU bytes, in name order."""
+        digest = hashlib.sha256()
+        for name, param in self.hf.named_parameters():
+            digest.update(name.encode('utf-8'))
+            digest.update(b'\0')
+            values = param.detach().float().contiguous().cpu().reshape(-1).numpy().tobytes()
+            digest.update(values)
+        return digest.hexdigest()
 
     @torch.no_grad()
     def forward(self, inputs_embeds, position_ids, attention_mask_4d=None,

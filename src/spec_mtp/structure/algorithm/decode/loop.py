@@ -2,10 +2,10 @@
 
 One `generate` call reproduces the ESP loop (Fig. 1):
 
-  prefill   prompt + k mask tokens in one causal forward pass. The last
+  prefill   one joint forward of the prompt and k mask tokens. The last
             prompt position yields the next committed token (the first tree
-            root); the k mask positions yield the distributions that seed the
-            first draft tree. Mask KV entries are evicted afterwards.
+            root); the k mask positions yield the distributions that seed
+            the first draft tree. Mask KV entries are evicted afterwards.
 
   decode    each pass processes one block: [root | draft tree | masks], with
             a tree attention mask and tree position IDs. The same forward
@@ -28,7 +28,10 @@ import hashlib
 import json
 import math
 
-from spec_mtp.structure.api.decode_api import DecodeRequest, DecodeResult, MaskPolicy, HiddenMaskPolicy, ModelSession, ObservationSink, Cancel
+from spec_mtp.structure.api.decode_api import (
+    DecodeRequest, DecodeResult, MaskPolicy, HiddenMaskPolicy, ModelSession,
+    ObservationSink, Cancel, require_output_calibration,
+)
 
 import torch
 
@@ -93,6 +96,49 @@ def _validate_logits(logits):
         raise ValueError('logits require a finite candidate per row and no NaN/+inf')
 
 
+ESP_TOKEN_MATCH = 'esp_token_match'
+VERIFICATION_RULES = (
+    'greedy_row_argmax',
+    'positive_temperature_multinomial',
+    'child_token_match',
+    'eos_trim',
+    'budget_trim',
+    'cache_holds_prefix',
+    'keep_root_and_accepted_nodes',
+)
+
+
+def resolve_verification(spec_cfg, eval_cfg):
+    """The only implemented rule is original ESP token match. Unknown values fail now."""
+    spec_value = spec_cfg.get('verification', None)
+    eval_value = eval_cfg.get('verification', None)
+    if spec_value is not None and eval_value is not None and spec_value != eval_value:
+        raise ValueError('spec.verification and eval.verification disagree')
+    chosen = ESP_TOKEN_MATCH if spec_value is None and eval_value is None else (
+        spec_value if spec_value is not None else eval_value)
+    if chosen != ESP_TOKEN_MATCH:
+        raise ValueError(
+            f'unsupported verification {chosen!r}; the only implemented rule is {ESP_TOKEN_MATCH}')
+    return chosen
+
+
+def _fresh_stats(rule):
+    return {'prefill_calls': 0, 'decode_calls': 0, 'accepted': 0,
+            'committed': 0, 'hit_context_limit': 0, 'trace': [],
+            'attempt_by_depth': [0, 0, 0, 0],
+            'accept_by_depth': [0, 0, 0, 0],
+            'model_forwards': {'prefill': 0, 'block': 0, 'extra': 0},
+            'verification_rule': rule,
+            'verification_rules': list(VERIFICATION_RULES),
+            'first_slot_logit_updates': 0,
+            'first_slot_applications': []}
+
+
+def _session_output_head(model):
+    head, _digest = require_output_calibration(model)
+    return head
+
+
 def select_token(logits_row, temperature, generator):
     """Greedy at temperature 0, else one multinomial draw ("sample matching")."""
     _validate_logits(logits_row)
@@ -131,7 +177,11 @@ class SpecDecoder:
     def __init__(self, model: ModelSession, spec_cfg, eval_cfg, eos_ids=(), generator=None, *,
                  mask_policy: MaskPolicy, sink: ObservationSink | None = None, cancel: Cancel | None = None):
         self.model = model
+        self.verification_rule = resolve_verification(spec_cfg, eval_cfg)
         self.mask_policy = mask_policy
+        bind = getattr(mask_policy, 'bind_session', None)
+        if bind is not None:
+            bind(model)
         self.sink = sink
         self.cancel = cancel or (lambda: False)
         self.was_cancelled = False
@@ -165,7 +215,8 @@ class SpecDecoder:
         if self.impl not in ('naive', 'efficient'):
             raise ValueError(f'Unsupported spec.impl: {self.impl}')
         self.output_hidden = bool(mask_policy.needs_hidden)
-        if self.output_hidden and not model.tied_embeddings:
+        self.keep_final_hidden = self.output_hidden or bool(getattr(mask_policy, 'reads_final_hidden', False))
+        if self.output_hidden and not model.tied_embeddings and not getattr(mask_policy, 'input_coordinate', False):
             raise ValueError('output_hidden requires actually tied input/output weights')
         self._attn_cache: Any = TreeAttentionCache() if self.impl == 'efficient' else None
         # Dynamic trees: memoised, vectorised build of the same naive mask (perf only).
@@ -179,6 +230,30 @@ class SpecDecoder:
         else:
             budget = node_budget_for(int(spec_cfg['block_complexity']), self.num_masks)
             self.nominal_block_complexity = (self.num_masks + 1) * (1 + budget)
+
+    def _revise_first_slot(self, stats, provider, mask_logits, out, probe_index, placeholder,
+                            bonus_token, *, phase, owner):
+        revise = getattr(provider, 'revise_first_slot_logits', None)
+        if revise is None:
+            return mask_logits
+        hidden = getattr(out, 'last_hidden_state', None)
+        if hidden is None:
+            raise RuntimeError('first-slot update requested the final hidden, but this forward did not keep it')
+        bonus_embed = self.model.embed(torch.tensor([[int(bonus_token)]], device=placeholder.device))[0, 0]
+        updated = revise(
+            mask_logits, hidden[0, probe_index], placeholder, bonus_embed, _session_output_head(self.model))
+        if updated.shape != mask_logits.shape or (
+                mask_logits.shape[0] > 1 and not torch.equal(updated[1:], mask_logits[1:])):
+            raise RuntimeError('first-slot logit update changed another mask slot')
+        stats['first_slot_logit_updates'] += 1
+        stats['first_slot_applications'].append({
+            'phase': phase,
+            'probe_index': int(probe_index),
+            'placeholder_slot': 0,
+            'owner': None if owner is None else int(owner),
+            'bonus_token': int(bonus_token),
+        })
+        return updated
 
     def _poll_cancel(self):
         if not self.was_cancelled:
@@ -208,14 +283,10 @@ class SpecDecoder:
         # the shared generator, but token sampling no longer loses those draws,
         # so temperature > 0 stays token-identical to ar_generate.
         provider = self.mask_policy
-        stats: dict[str, Any] = {'prefill_calls': 0, 'decode_calls': 0, 'accepted': 0,
-                 'committed': 0, 'hit_context_limit': 0, 'trace': [],
-                 # Draft attempts/accepts at depth 1..3. An attempt is a
-                 # sampled token that had tree children to match; the bonus
-                 # token past the last child is not an attempt. Counted before
-                 # EOS/budget truncation, same as `accepted`.
-                 'attempt_by_depth': [0, 0, 0, 0],
-                 'accept_by_depth': [0, 0, 0, 0]}
+        # Draft attempts/accepts at depth 1..3. An attempt is a sampled token
+        # that had tree children to match; the bonus past the last child is
+        # not an attempt. Counted before EOS/budget truncation, same as accepted.
+        stats: dict[str, Any] = _fresh_stats(self.verification_rule)
 
         self.stats = stats
         self.committed = []
@@ -228,18 +299,20 @@ class SpecDecoder:
         if t + k > model.max_positions:
             raise ValueError('prompt plus mask slots exceeds context capacity')
 
-        # ---- Prefill: [prompt | m_1..m_k], plain causal mask. -------------
+        # ---- Prefill: one joint forward of the prompt and k masks. -------
         start = _clock()
         prompt_embeds = model.embed(prompt_ids)[0]                    # [t, d]
         provider.init_from_prompt(prompt_embeds, generator=_fork_generator(self.generator))
         masks = provider.masks().to(dtype)                            # [k, d]
+        hidden_kw = {'last_hidden_only': True} if self.keep_final_hidden else {}
+        cache = model.new_cache()
         prefill_embeds = torch.cat([prompt_embeds, masks], dim=0).unsqueeze(0)
         position_ids = torch.arange(t + k, device=device).unsqueeze(0)
-        cache = model.new_cache()
         out = model(prefill_embeds, position_ids, attention_mask_4d=None,
-                    past_key_values=cache, **({'last_hidden_only': True} if self.output_hidden else {}))
-        stats['prefill_calls'] = 1
+                    past_key_values=cache, **hidden_kw)
+        stats['model_forwards']['prefill'] += 1
         cache = out.past_key_values
+        stats['prefill_calls'] = 1
         logits = out.logits[0]                                        # [t+k, V]
 
         choices = []
@@ -250,12 +323,22 @@ class SpecDecoder:
                                 'argmax': int(logits[row].argmax(dim=-1).item())})
             return chosen
         root_token = select_verified(t - 1, 0)
+        mask_logits = logits[t:t + k].clone()                         # [k, V]
+        mask_logits = self._revise_first_slot(
+            stats, provider, mask_logits, out, t, masks[0], root_token,
+            phase='prefill', owner=None)
         if self.output_hidden:
             cast(HiddenMaskPolicy, provider).init_hidden(out.last_hidden_state[0, :t])
             proxy_hiddens = out.last_hidden_state[0, t:t + k].clone()
-            stats['output_hidden_prefill'] = {'observed_positions': t, 'scale': float(cast(HiddenMaskPolicy, provider).scale),
-                                              'state_dtype': 'float32', 'final_normalized': True}
-        mask_logits = logits[t:t + k].clone()                         # [k, V]
+            hidden_provider = cast(HiddenMaskPolicy, provider)
+            recorded_scale = getattr(hidden_provider, 'scale', None)
+            stats['output_hidden_prefill'] = {
+                'observed_positions': t,
+                'scale': None if recorded_scale is None else float(recorded_scale),
+                'state_dtype': 'float32',
+                'final_normalized': bool(getattr(hidden_provider, 'applies_mean_norm', True)),
+                'input_coordinate': bool(getattr(hidden_provider, 'input_coordinate', False)),
+            }
         observe = getattr(provider, 'observe_mask_logits', None)
         for_tree = getattr(provider, 'masks_for_tree', None)
         if observe is not None:
@@ -348,7 +431,8 @@ class SpecDecoder:
             draft_total, draft_open = _fold(draft_total, draft_open, draft_mark)
             verify_mark = _clock()
             out = model(block_embeds, position_ids, attention_mask_4d=attn,
-                        past_key_values=cache, **({'last_hidden_only': True} if self.output_hidden else {}))
+                        past_key_values=cache, **({'last_hidden_only': True} if self.keep_final_hidden else {}))
+            stats['model_forwards']['block'] += 1
             cache = out.past_key_values
             logits = out.logits[0]                                    # [block, V]
             stats['decode_calls'] += 1
@@ -432,7 +516,7 @@ class SpecDecoder:
             if stop:
                 break
 
-            # Cache keeps root + accepted path; masks/rejects are evicted.
+            # Cache keeps root + accepted path; masks and rejected nodes are evicted.
             model.keep_cache(cache, cache_len, [0] + accepted_nodes)
             stats['trace'][-1]['cache_after'] = model.cache_len(cache)
             probe = getattr(provider, 'consume_probe', None)
@@ -442,6 +526,7 @@ class SpecDecoder:
                     prefix = model.cache_len(cache)
                     position = torch.tensor([[prefix]], device=device)
                     probed = model(embed.reshape(1, 1, -1).to(dtype=dtype), position, past_key_values=cache)
+                    stats['model_forwards']['extra'] += 1
                     model.crop_cache(cache, prefix)
                     note = getattr(provider, 'note_extra', None)
                     if note is not None:
@@ -451,6 +536,10 @@ class SpecDecoder:
             n_star = accepted_nodes[-1] if accepted_nodes else 0
             mask_rows = mask_indices_of(tree, k, n_star)
             mask_logits = logits[mask_rows].clone()
+            bonus_token = committed_now[len(accepted_nodes)]
+            mask_logits = self._revise_first_slot(
+                stats, provider, mask_logits, out, mask_rows[0], owner_masks[n_star, 0],
+                bonus_token, phase='decode', owner=n_star)
             if observe is not None:
                 observe(mask_logits)
             _deliver_mask_hidden(provider, out, mask_rows)
