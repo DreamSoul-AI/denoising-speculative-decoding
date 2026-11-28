@@ -66,3 +66,22 @@ def test_ordered_prompt_enters_state_once_and_does_not_count_as_commits():
     provider.init_from_prompt(torch.tensor([[0.], [4.], [8.]]))
     torch.testing.assert_close(provider.masks(), torch.full((2, 1), 2.75))
     assert provider.committed_steps == 0 and provider.V is None and provider.covariance is None
+
+
+@pytest.mark.parametrize('q', [0., .1**2 / .9], ids=['zero-noise', 'nonzero-noise'])
+def test_ek_stationary_gain_and_level_match_fixed_vector(q):
+    r = torch.tensor([.5, 1., 2.], dtype=torch.float64)
+    provider = InputMOnlyMaskProvider(2, arm='EK', q_level=q, p0='steady', r=r.tolist())
+    prompt = torch.tensor([[0., 2., 4.], [2., 4., 6.]])
+    provider.init_from_prompt(prompt)
+    root = (torch.sqrt(q**2 + 4 * q * r) - q) / 2
+    fixed_gain = (root + q) / (root + q + r)
+    level = prompt.mean(0)
+    assert provider.covariance.shape == r.shape
+    for step in range(32):
+        z = torch.tensor([step, -step, 3 * step], dtype=torch.float32)
+        provider.on_token_committed(z, prompt[-1])
+        level = level + fixed_gain.float() * (z - level)
+        torch.testing.assert_close(provider.covariance, root, atol=1e-12, rtol=1e-12)
+        torch.testing.assert_close(provider.gain, fixed_gain, atol=1e-12, rtol=1e-12)
+        torch.testing.assert_close(provider.M, level, atol=0, rtol=0)

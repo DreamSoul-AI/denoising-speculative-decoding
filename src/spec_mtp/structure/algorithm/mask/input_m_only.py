@@ -25,8 +25,9 @@ class InputMOnlyMaskProvider:
         self.initialization = initialization
         self.trend = arm in ('H1', 'HK')
         self.kalman = arm in ('EK', 'HK')
+        steady = p0 == 'steady' and arm == 'EK'
         for name, value, required in (
-            ('q_level', q_level, self.kalman), ('p0', p0, self.kalman),
+            ('q_level', q_level, self.kalman), ('p0', 0. if steady else p0, self.kalman),
             ('q_velocity', q_velocity, arm == 'HK'), ('p0_velocity', p0_velocity, arm == 'HK'),
         ):
             if required and (not _finite_number(value) or value < 0):
@@ -57,7 +58,19 @@ class InputMOnlyMaskProvider:
             if isinstance(self.r, tuple) and len(self.r) != level.numel():
                 raise ValueError('measurement variances must match the embedding dimension')
             self.measurement_noise = torch.as_tensor(self.r, dtype=torch.float64, device=level.device)
-            level_variance = torch.full_like(level, self.p0, dtype=torch.float64)
+            if self.p0 == 'steady':
+                q, noise = self.q_level, self.measurement_noise
+                if q == 0:
+                    level_variance = torch.zeros_like(level, dtype=torch.float64)
+                else:
+                    # Positive root of P² + QP - QR = 0, without subtracting close terms.
+                    denominator = torch.sqrt(q * (q + 4 * noise)) + q
+                    posterior = 2 * q * noise / denominator
+                    level_variance = posterior.expand_as(level).clone()
+                    if not (torch.isfinite(denominator).all() and torch.isfinite(level_variance).all()):
+                        raise ValueError('steady input_m_only covariance became nonfinite')
+            else:
+                level_variance = torch.full_like(level, self.p0, dtype=torch.float64)
             self.covariance = level_variance
             if self.trend:
                 self.covariance = torch.stack((level_variance, torch.zeros_like(level_variance),

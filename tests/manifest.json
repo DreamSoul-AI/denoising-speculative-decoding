@@ -3800,6 +3800,14 @@
       ]
     },
     {
+      "test_id": "tests/spec_mtp/structure/algorithm/mask/test_input_m_only.py::test_ek_stationary_gain_and_level_match_fixed_vector",
+      "target": "spec_mtp.structure.algorithm.mask.input_m_only",
+      "level": "unit",
+      "tags": [
+        "offline_cpu"
+      ]
+    },
+    {
       "test_id": "tests/spec_mtp/structure/algorithm/mask/test_trajectory.py::test_zero_order_matches_esp_under_common_initialization",
       "target": "spec_mtp.structure.algorithm.mask",
       "level": "unit",
