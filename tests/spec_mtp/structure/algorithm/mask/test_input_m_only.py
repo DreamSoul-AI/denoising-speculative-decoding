@@ -68,6 +68,18 @@ def test_ordered_prompt_enters_state_once_and_does_not_count_as_commits():
     assert provider.committed_steps == 0 and provider.V is None and provider.covariance is None
 
 
+@pytest.mark.parametrize('observations,expected', [([0., 3., 6., 9.], 7.5), ([0., 3., 6., 9., 12.], 9.)])
+def test_tail_half_mean_changes_only_initial_ema_state(observations, expected):
+    provider = InputMOnlyMaskProvider(2, arm='E0', alpha=.1, initialization='tail_half_mean')
+    prompt = torch.tensor(observations).unsqueeze(1)
+    provider.init_from_prompt(prompt)
+    torch.testing.assert_close(provider.masks(), torch.full((2, 1), expected))
+    assert provider.committed_steps == 0
+    provider.on_token_committed(torch.tensor([15.]), prompt[-1])
+    torch.testing.assert_close(provider.masks(), torch.full((2, 1), .9 * expected + .1 * 15.))
+    assert provider.committed_steps == 1
+
+
 @pytest.mark.parametrize('q', [0., .1**2 / .9], ids=['zero-noise', 'nonzero-noise'])
 def test_ek_stationary_gain_and_level_match_fixed_vector(q):
     r = torch.tensor([.5, 1., 2.], dtype=torch.float64)

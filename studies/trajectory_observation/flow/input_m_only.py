@@ -116,6 +116,10 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
             raise ValueError('forward did not use shared M for all probe slots')
         steps_at_forward.append(provider.committed_steps)
         if first:
+            if provider.initialization == 'tail_half_mean':
+                expected_level = embeds[hard_count // 2:hard_count].float().mean(0)
+                if not torch.equal(provider.M, expected_level):
+                    raise ValueError('prefill level does not equal the registered tail-window mean')
             prefill_levels.append(hashlib.sha256(provider.M.cpu().numpy().tobytes()).hexdigest())
         else:
             max_block_positions = max(max_block_positions, len(embeds))
@@ -149,6 +153,7 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
             'split': 'confirm' if config['phase'] == 'confirm' else 'dev',
             **{k: metrics[k] for k in ('A', 'C', 'S')}, 'N': len(result.committed),
             'tokens': list(result.committed), 'raw': path.name, 'initial_level_sha256': prefill_levels[0],
+            'initialization': provider.initialization,
             'forwards': len(steps_at_forward), 'max_block_positions': max_block_positions,
             'prefill_positions': len(request.prompt.input_ids) + 2, 'decode_positions': decode_positions,
             'state_updates': provider.committed_steps,
@@ -223,7 +228,7 @@ def _run_loaded(args, model, prompts, model_members, started):
     deadline = started + args.timeout
     with (args.output / 'rows.jsonl').open('x', encoding='utf-8', buffering=1) as stream:
         for i, item in enumerate(prompts):
-            first_level = None
+            initial_levels = {}
             for arm in names[i % len(names):] + names[:i % len(names)]:
                 if time.monotonic() >= deadline:
                     raise TimeoutError('CUDA stage budget exhausted')
@@ -231,10 +236,9 @@ def _run_loaded(args, model, prompts, model_members, started):
                                  model_members, model_info, deadline)
                 stream.write(json.dumps(row, allow_nan=False) + '\n')
                 print({k: row[k] for k in ('qid', 'arm', 'A', 'C', 'S', 'N')}, flush=True)
-                if first_level is None:
-                    first_level = row['initial_level_sha256']
-                if args.phase != 'warmup' and first_level != row['initial_level_sha256']:
-                    raise ValueError(f'paired initial levels differ for {item["qid"]}')
+                first_level = initial_levels.setdefault(row['initialization'], row['initial_level_sha256'])
+                if first_level != row['initial_level_sha256']:
+                    raise ValueError(f'levels differ within the same initialization for {item["qid"]}')
 
 
 def main():

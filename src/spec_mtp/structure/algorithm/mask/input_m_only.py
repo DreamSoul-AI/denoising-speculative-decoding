@@ -15,7 +15,7 @@ class InputMOnlyMaskProvider:
             raise ValueError('input_m_only num_masks must be a positive integer')
         if arm not in ('E0', 'EK', 'H1', 'HK'):
             raise ValueError('input_m_only requires arm E0, EK, H1 or HK')
-        if initialization not in ('mean_prompt', 'ordered_prompt'):
+        if initialization not in ('mean_prompt', 'ordered_prompt', 'tail_half_mean'):
             raise ValueError('unknown input_m_only initialization')
         for name, value in (('alpha', alpha), ('beta', beta)):
             if not _finite_number(value) or not 0 <= value <= 1:
@@ -51,7 +51,12 @@ class InputMOnlyMaskProvider:
         if observations.ndim != 2 or min(observations.shape) < 1 or not torch.isfinite(observations).all():
             raise ValueError('input_m_only requires a finite nonempty prompt embedding matrix')
         ordered = self.initialization == 'ordered_prompt'
-        level = observations[0].clone() if ordered else observations.mean(0)
+        if ordered:
+            level = observations[0].clone()
+        elif self.initialization == 'tail_half_mean':
+            level = observations[len(observations) // 2:].mean(0)
+        else:
+            level = observations.mean(0)
         if not torch.isfinite(level).all():
             raise ValueError('input_m_only initial level overflows float32')
         if self.kalman:
