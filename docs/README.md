@@ -22,3 +22,5 @@
 | 开发与验证 | [开发与验证](<开发 Development/README.md>) |
 
 现行设计与计划从对应入口维护。历史开发、运行证据和研究素材按原有记录定位，保留实际日期、版本及证据来源。
+
+[CI verification link](ci-docs-pilot-missing.md)
