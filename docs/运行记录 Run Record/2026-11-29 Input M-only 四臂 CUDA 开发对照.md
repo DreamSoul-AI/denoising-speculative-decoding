@@ -221,3 +221,11 @@ DLast 的 ΔA/C 为 −.08929 [−.11987, −.05944]，Δτ 为 −.09017 [−.1
 仅对前述已见4篇、48根的原始旁路记录做 CPU 读端。按实际首槽候选池中最低概率除以严格池外首目标的概率计算倍数，两个分数取自同一软槽行。29个严格池外目标的最小、中位、最大倍数为1.133、29.224、162,754.797，逐根取对数再求中位数为3.375 nats。4个小于2倍，25个至少2倍，其中16个至少10倍。按实际发出 owner 分，prefill 为2/4个池外且没有小于2倍，root 为20/33个池外且3个小于2倍，最深已接受节点为7/11个池外且1个小于2倍。各 owner 样本有限，结果不支持据此挑一个专属 owner 做新权重，也无法给出整批错失归因或接受量收益。
 
 独立复核者从四份原件分别重算了分数缺口并签收。主线程的计算脚本及带原件 SHA256 的回执为 `.tmp/input-m-only-root-audit-20261129/score-gap-audit.py` 与 `score-gap-audit.json`。此次没有新增模型前向，保留的第49–96篇未读取生成结果、未运行。
+
+## hard 行信号的可见时序复核
+
+只读比对当前解码源码 `0df9e2b` 和 `confirm-99d4793/` 已见 WikiText 的48份 E0 原始账本。3,072枚实际提交的 index、token、forward、row 和 argmax 与账本一致。prefill 的末 hard 行选择首枚生成 token。生成轮先从 root 开始逐行验证，最后 retained hard owner 的行选择实际保留的 bonus。该行的输入位置比 bonus 早一位，下一轮的新 hard root 才是该 bonus。终轮可在 bonus 前截断。已有前向的 hard 行不能提供以该 bonus 为已见前缀的新下一 token 分布。
+
+在只替换共享 input probe 的前提下，第 $f$ 次前向的 hard 行最早改变第 $f+1$ 次前向写入的软槽。第 $f+1$ 次的 hard 树已由第 $f$ 次的原软槽输出选定；改过的软槽只给第 $f+2$ 次起的树供给候选。48个 prefill 硬行和2,162/2,258个 decode 轮都有该后继。其中后者1,515个来自 root，647个来自最深保留节点。末两轮共96次没有到达 $f+2$，其中12次停止在保留 bonus 之前。样本计数只描述这一 E0 账本，未估计改 probe 后的接受收益。
+
+原提交事件只保存 argmax 身份，不能恢复 top-2 分差。11月1日 `bonus-slot-topk-v1` 使用上一轮 soft mask 行分布，按 owner 深度替换槽0。11月3日 `preforward-signal-r2-v1` 使用上一轮 soft mask 的分布摘要和 hidden 做留出残差诊断，没有通过准入门。独立复核核对了 hard 行的实际前缀和树效应延迟。本轮没有实现或采集新信号。主线程脚本和带48份来源 SHA256 的回执位于 `.tmp/input-m-only-root-audit-20261129/hard-context-availability.py` 与 `hard-context-availability.json`。 [旧 bonus 槽记录](<2026-11-01 联合mask检查.md>) · [旧前向前信号记录](<2026-11-03 前向前信号.md>)。
