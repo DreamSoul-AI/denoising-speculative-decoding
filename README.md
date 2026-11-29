@@ -1,5 +1,5 @@
 # 去噪推测解码
-研究免训练多 token 起草与验证。当前聚焦 input 探测槽：保持原 ESP block、候选树和验证，比较 EMA／Holt × 固定／Kalman 增益，所有槽读取共享 M。中文名称为“去噪推测解码”。仓库地址：[DreamSoul-AI/denoising-speculative-decoding](https://github.com/DreamSoul-AI/denoising-speculative-decoding)。
+研究免训练多 token 起草与验证。当前保留原 ESP 输入、候选树和验证，以齐森的静态 K 外部输出校准为基线，研究因果 Kalman 残差外推能否进一步改善接受率和端到端速度。中文名称为“去噪推测解码”。仓库地址：[DreamSoul-AI/denoising-speculative-decoding](https://github.com/DreamSoul-AI/denoising-speculative-decoding)。
 
 截至2026年10月21日的 8B 非官方 Table 1 独立复验已经完成，论文目标未复现。数字和原件在 [历史证据归位](<docs/运行记录 Run Record/2026-10-31 历史证据归位.md>)。提交 token 的验证前向 argmax 自检与独立 AR 一致率分别报告，τ 是提交数与解码调用数之比，不能据此认定实际速度收益。
 
@@ -7,7 +7,7 @@
 
 2026年11月20日新增来源校准研究：在外部固定的 Jason 源码快照上，使用已有 0.6B／4B 模型开展 GPU 三臂、校准类别与 thinking 对照。该结果属于来源方法验证，不改变上述本仓实现状态。当前方法比较以实际接受量和 τ 为主，共享电脑的墙钟计时不用于判断收益。方案见[研究计划](<docs/研究计划 Research Plan 去噪推测解码.md>)，实际结果与论文接受量表见[前沿校准研究](<docs/运行记录 Run Record/2026-11-20 六十分钟前沿校准研究.md>)。
 
-当前已完成8B input/output固定八臂比较：input零阶τ=1.5030；output零阶1.2331、Kalman1.3011。output Kalman对自身零阶有正向差异，但这版固定读出下output整体落后input。条件、接受量和区间见[8B路线比较](<docs/研究记录 Research Record/2026-11-21 8B输入输出路线比较.md>)与[运行记录](<docs/运行记录 Run Record/2026-11-21 8B输入输出状态比较.md>)；4B E1保留在[首轮记录](<docs/研究记录 Research Record/2026-11-21 输入状态首轮比较.md>)。这些是历史显式外推与输出读出的结果，不是当前 M-only 四臂结果。下一步以[当前研究计划](<docs/研究计划 Research Plan 去噪推测解码.md>)为准，output 和额外融合暂缓。
+当前已完成8B input/output固定八臂比较：input零阶τ=1.5030；output零阶1.2331、Kalman1.3011。output Kalman对自身零阶有正向差异，但这版固定读出下output整体落后input。条件、接受量和区间见[8B路线比较](<docs/研究记录 Research Record/2026-11-21 8B输入输出路线比较.md>)与[运行记录](<docs/运行记录 Run Record/2026-11-21 8B输入输出状态比较.md>)；4B E1保留在[首轮记录](<docs/研究记录 Research Record/2026-11-21 输入状态首轮比较.md>)。这些是历史显式外推与输出读出的结果，不是当前 M-only 四臂结果。独立 Output M 的复测及外部残差方向见[当前研究计划](<docs/研究计划 Research Plan 去噪推测解码.md>)。
 
 2026年11月29日已实现 `input_m_only` 并完成 Qwen3-4B 的16题四臂 CUDA 开发比较。EK 比 E0 多保留15个 draft、少用12次验证，HK 的 τ 与 EK 相同。固定 EK 对照后保留 prompt 均值初始化。8B 同题复核未复现 EK 的增量，E0 仍为默认参照。完整口径、T0 和数据边界见 [研究结论](<docs/研究记录 Research Record/2026-11-29 Input M-only 四臂开发结论.md>) 与 [运行记录](<docs/运行记录 Run Record/2026-11-29 Input M-only 四臂 CUDA 开发对照.md>)。算法见 [总体讨论与简图](<docs/研究记录 Research Record/2026-11-27 Input探测状态与四组方案.md>)、[EMA与Holt](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description EMA与Holt.md>) 与 [Kalman](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description Kalman.md>)。
 
