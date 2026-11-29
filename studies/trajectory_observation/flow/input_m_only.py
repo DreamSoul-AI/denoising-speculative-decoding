@@ -105,6 +105,7 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
     earlier_probe_hashes = []
     first_group_probe = None
     prefill_norm_probe = None
+    direction_probes = []
     max_block_positions = 0
     decode_positions = 0
 
@@ -119,6 +120,14 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
         expected = level.to(embeds).expand(2 if first else hard_count * 2, -1)
         if not torch.equal(masks, expected):
             raise ValueError('forward did not use shared M for all probe slots')
+        if config.get('direction_probe_audit'):
+            visible = (embeds[hard_count - 1] if first else embeds[0]).float()
+            if hasattr(provider, 'visible_embedding') and not torch.equal(visible, provider.visible_embedding):
+                raise ValueError('direction did not use the last hard-visible embedding')
+            if len(direction_probes) < 2:
+                direction_probes.append({'committed_steps': provider.committed_steps, 'state': provider.M.tolist(),
+                                         'visible': visible.tolist(), 'readout': level.tolist(),
+                                         'input_embedding': masks[0].float().tolist()})
         group_size = provider.committed_steps - steps_at_forward[-1] if len(steps_at_forward) > 1 else 0
         if (hasattr(provider, 'last_probe_group_size') and provider.last_probe_group_size != group_size):
             raise ValueError('round-last weighting did not match actual retained commits')
@@ -184,6 +193,8 @@ def run_prompt(model, arm, spec, item, run_dir, config, sources, model_members, 
         row['first_multi_commit_probe'] = first_group_probe
     if prefill_norm_probe is not None:
         row['prefill_norm_probe'] = prefill_norm_probe
+    if direction_probes:
+        row['direction_probes'] = direction_probes
     return row
 
 
@@ -248,6 +259,8 @@ def _run_loaded(args, model, prompts, model_members, started):
         config['round_probe_audit'] = True
     if any(spec.get('m_only', {}).get('probe_norm') == 'prompt_median' for spec in arms.values()):
         config['norm_probe_audit'] = True
+    if any(spec.get('m_only', {}).get('probe_direction') == 'last_visible' for spec in arms.values()):
+        config['direction_probe_audit'] = True
     write_json(args.output / 'config.json', config)
     write_json(args.output / 'arms.json', arms)
     sources = {'code': file_hash(args.source_manifest), 'inputs': file_hash(args.inputs),

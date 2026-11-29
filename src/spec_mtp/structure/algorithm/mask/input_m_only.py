@@ -88,10 +88,13 @@ class InputMOnlyMaskProvider:
             for observation in observations[1:]:
                 self._update(observation)
 
-    def masks(self):
+    def probe_level(self):
         if self.M is None:
             raise RuntimeError('input_m_only must initialize before filling probe slots')
-        return self.M.repeat(self.num_masks, 1)
+        return self.M
+
+    def masks(self):
+        return self.probe_level().repeat(self.num_masks, 1)
 
     def on_token_committed(self, new_embed, prev_embed):
         self._update(self._committed_embedding(new_embed))
@@ -191,17 +194,40 @@ class PromptNormInputMaskProvider(InputMOnlyMaskProvider):
         self.target_probe_norm = torch.linalg.vector_norm(prompt_embeds.detach(), dim=1, dtype=torch.float64).median()
 
     def probe_level(self):
-        if self.M is None:
-            raise RuntimeError('input_m_only must initialize before filling probe slots')
-        level = self.M.to(dtype=torch.float64)
-        norm = torch.linalg.vector_norm(level)
-        active = (norm > 0) & (self.target_probe_norm > 0)
-        safe_norm = torch.where(active, norm, 1.)
-        scale = torch.where(active, self.target_probe_norm / safe_norm, 1.)
-        return (level * scale).to(self.M.dtype)
+        level = super().probe_level()
+        return _probe_with_norm(level, self.target_probe_norm, level)
 
-    def masks(self):
-        return self.probe_level().repeat(self.num_masks, 1)
+
+class LastVisibleDirectionMaskProvider(InputMOnlyMaskProvider):
+    """Read the latest visible direction at the scale of the unchanged E0 state."""
+
+    def __init__(self, num_masks, *, arm, alpha=.1, initialization='mean_prompt'):
+        if arm != 'E0':
+            raise ValueError('last-visible readout requires fixed E0')
+        super().__init__(num_masks, arm=arm, alpha=alpha, initialization=initialization)
+
+    def init_from_prompt(self, prompt_embeds, generator=None):
+        super().init_from_prompt(prompt_embeds, generator)
+        self.visible_embedding = prompt_embeds[-1].detach().to(self.M, copy=True)
+
+    def on_token_committed(self, new_embed, prev_embed):
+        observation = self._committed_embedding(new_embed, copy=True)
+        self._update(observation)
+        self.visible_embedding = observation
+        self.committed_steps += 1
+
+    def probe_level(self):
+        level = super().probe_level()
+        return _probe_with_norm(self.visible_embedding, torch.linalg.vector_norm(level, dtype=torch.float64), level)
+
+
+def _probe_with_norm(vector, target_norm, fallback):
+    precise = vector.to(dtype=torch.float64)
+    norm = torch.linalg.vector_norm(precise)
+    active = (norm > 0) & (target_norm > 0)
+    safe_norm = torch.where(active, norm, 1.)
+    scaled = (precise * (target_norm / safe_norm)).to(fallback.dtype)
+    return torch.where(active, scaled, fallback)
 
 
 def _finite_number(value):

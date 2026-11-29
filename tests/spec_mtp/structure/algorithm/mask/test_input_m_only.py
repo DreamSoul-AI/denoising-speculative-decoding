@@ -7,6 +7,7 @@ import torch
 
 from spec_mtp.structure.algorithm.mask.input_m_only import (
     InputMOnlyMaskProvider,
+    LastVisibleDirectionMaskProvider,
     PromptNormInputMaskProvider,
     RoundLastInputMaskProvider,
 )
@@ -139,6 +140,22 @@ def test_prompt_norm_keeps_readout_for_zero_state_or_reference(prompt):
     provider = PromptNormInputMaskProvider(2, arm='E0')
     provider.init_from_prompt(prompt)
     torch.testing.assert_close(provider.masks(), provider.M.repeat(2, 1), rtol=0, atol=0)
+
+
+def test_last_visible_changes_only_readout_direction():
+    prompt = torch.tensor([[3., 0.], [0., 4.]])
+    base = InputMOnlyMaskProvider(2, arm='E0')
+    direction = LastVisibleDirectionMaskProvider(2, arm='E0')
+    for provider in (base, direction):
+        provider.init_from_prompt(prompt)
+    torch.testing.assert_close(direction.masks(), torch.tensor([[0., 2.5], [0., 2.5]]))
+    for observation, unit in ((torch.tensor([-2., 0.]), torch.tensor([-1., 0.])),
+                              (torch.zeros(2), None)):
+        for provider in (base, direction):
+            provider.on_token_committed(observation, prompt[-1])
+        assert torch.equal(direction.M, base.M)
+        expected = base.M if unit is None else unit * base.M.norm()
+        torch.testing.assert_close(direction.masks(), expected.repeat(2, 1))
 
 
 @pytest.mark.parametrize('q', [0., .1**2 / .9], ids=['zero-noise', 'nonzero-noise'])

@@ -191,6 +191,28 @@ def test_round_last_applies_only_retained_groups_with_next_probe(eos, budget, re
     assert verdict.source_integrity and verdict.argmax_coverage and verdict.argmax_correctness
 
 
+@pytest.mark.parametrize('eos,budget', [((5,), 9), ((), 6)], ids=['eos-clip', 'budget-clip'])
+def test_last_visible_direction_uses_actual_retained_root(eos, budget):
+    model, sink = PositionSession(), Sink()
+    config = spec() | {'method': 'input_m_only', 'm_only': {'arm': 'E0', 'probe_direction': 'last_visible'}}
+    config.pop('trajectory')
+    provider = build_mask_provider(config, model.embedding_table)
+    request = DecodeRequest(Prompt('positions', (0, 1, 2)), config, max_new_tokens=budget, eos_ids=eos)
+    result = generate(request, model, provider, sink)
+    tokens = result.committed
+    prefill_masks = model.blocks[0][0, 3:]
+    torch.testing.assert_close(prefill_masks / prefill_masks[0].norm(),
+                               model.embedding_table[2].repeat(2, 1))
+    for embeds in model.blocks[1:]:
+        owners = embeds.shape[1] // 3
+        masks = embeds[0, owners:]
+        torch.testing.assert_close(masks / masks[0].norm(), embeds[0, 0].repeat(2 * owners, 1))
+    assert torch.equal(provider.visible_embedding, model.embedding_table[tokens[-1]])
+    assert provider.committed_steps == len(tokens) and model.calls == 1 + result.stats['decode_calls']
+    verdict = audit_run(sink.rows, request.sources)
+    assert verdict.source_integrity and verdict.argmax_coverage and verdict.argmax_correctness
+
+
 @pytest.mark.parametrize('eos,budget,reject,expected', [
     ((4,), 12, False, [3, 4]),
     ((), 5, False, [3, 4, 5, 6, 7]),
