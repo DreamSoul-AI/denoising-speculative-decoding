@@ -36,6 +36,8 @@ E0 默认逐 token 更新。研究对照 `spec.m_only.round_weighting: last` 仅
 
 幅度对照 `spec.m_only.probe_norm: prompt_median` 用该题 hard prompt token embedding 的 L2 范数下中位数标定所有软槽。该选项只改变固定 E0 的读出，与轮内末枚加权分开使用。
 
+方向对照 `spec.m_only.probe_direction: last_visible` 保持固定 E0 的状态与读出范数，用最后一枚正式可见 token 的单位方向填充所有软槽。三种实验读出或加权选项分别使用。
+
 以下片段选择旧接口的 Holt 配置。
 
 ```yaml

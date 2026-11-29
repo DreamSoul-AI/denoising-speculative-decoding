@@ -12,3 +12,5 @@
 另一项受控消融增加 E0 的 `round_weighting: last`，复用现有 `masks_for_tree` 在确有下一块时应用上一轮保留观测的总权重。原 E0 的逐 token 路径及解码器均保持原入口。研究运行器为两臂首个合格轮保存 FP32 M 与实际模型精度的共享槽值，另记录实际带后继块的多提交轮数。有界 CPU 回归173项通过，含同前缀手算、prefill／单枚精确回归、拒绝 draft、保留 bonus、EOS／预算停止与实际调用数。
 
 幅度消融增加 E0 的 `probe_norm: prompt_median`。策略保留原逐 token 状态，并记录每题从 hard prompt 计算的目标范数。仅填充 probe 时读取缩放后的向量。开发运行保存首个 FP32 状态、读出向量和实际 BF16 槽位，核对每次前向输入。176项定向 CPU 用例通过。
+
+方向消融使用 E0 的 `probe_direction: last_visible`。策略同步保留最近正式可见 embedding，复用幅度标定的向量缩放，对探测插槽投影但不写回 M。逐块检查参考 embedding 与实际 prompt 末行或 hard root 相同，保存最初两个探测的几何见证。179项定向 CPU 用例通过。
