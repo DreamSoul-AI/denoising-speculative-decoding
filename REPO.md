@@ -28,7 +28,7 @@
 
 - [架构设计](<docs/架构设计 Architecture Design 去噪推测解码.md>) 维护目标职责、合同、状态、运行部署和验证，[代码结构设计](<docs/代码结构设计 Code Structure Design 去噪推测解码.md>) 唯一维护目标目录、Python 文件责任、依赖与测试镜像
 
-- [研究计划](<docs/研究计划 Research Plan 去噪推测解码.md>) 是唯一中文计划，Study 按研究问题分章。旧英文计划与冻结子计划只从固定 Git 历史取证，不恢复并行正本
+- [研究计划](<docs/研究计划 Research Plan 去噪推测解码.md>) 是唯一中文计划首页。按研究问题维护的专题从首页进入，收在计划目录。旧英文计划与冻结子计划只从固定 Git 历史取证，不恢复并行正本
 
 - [文献调研](<docs/调研 Search/文献调研 Literature Search/文献调研 Literature Review 去噪推测解码.md>)、[开发计划](<docs/开发计划 Development Plan 去噪推测解码.md>)、[缺陷记录](<docs/缺陷记录 Bug Report 去噪推测解码.md>)、[开发记录](<docs/开发记录 Development Record/2026-10-31 工程重构与文档重整.md>) 和 [运行记录](<docs/运行记录 Run Record/2026-10-31 历史证据归位.md>) 分别维护学术证据、工程待办、活动缺陷、演进和实际结果
 
