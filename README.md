@@ -5,11 +5,11 @@
 
 已实现的 K 校正是协议 `postcommit-final-norm-v1` 的合成工程夹具，不是 2026年10月31日会议中的 trajectory 与 observation 联合更新，也不是 Kalman 滤波。160 对数据协议和真实模型收益都还没有执行。会议方法的合成测量见 [联合 mask 检查](<docs/运行记录 Run Record/2026-11-01 联合mask检查.md>)。
 
-2026年11月20日新增来源校准研究：在外部固定的 Jason 源码快照上，使用已有 0.6B／4B 模型开展 GPU 三臂、校准类别与 thinking 对照。该结果属于来源方法验证，不改变上述本仓实现状态。该来源校准研究以实际接受量和 τ 为主。端到端速度按现行研究计划的独立计时口径判断。方案见[研究计划](<docs/计划 Plans/研究计划 Research Plan/README.md>)，实际结果与论文接受量表见[前沿校准研究](<docs/运行记录 Run Record/2026-11-20 六十分钟前沿校准研究.md>)。
+来源校准研究使用固定的外部方法和测试条件，本仓实现状态不变。以实际接受量和 τ 判读，端到端延迟按现行[研究计划](<docs/计划 Plans/研究计划 Research Plan/README.md>)判读。试验条件、指标与详细结果见[前沿校准研究](<docs/运行记录 Run Record/2026-11-20 六十分钟前沿校准研究.md>)。
 
 当前已完成8B input/output固定八臂比较：input零阶τ=1.5030；output零阶1.2331、Kalman1.3011。output Kalman对自身零阶有正向差异，但这版固定读出下output整体落后input。条件、接受量和区间见[8B路线比较](<docs/研究记录 Research Record/2026-11-21 8B输入输出路线比较.md>)与[运行记录](<docs/运行记录 Run Record/2026-11-21 8B输入输出状态比较.md>)；4B E1保留在[首轮记录](<docs/研究记录 Research Record/2026-11-21 输入状态首轮比较.md>)。这些是历史显式外推与输出读出的结果，不是当前 M-only 四臂结果。独立 Output M 的复测、输入组合与外部残差见[输出状态与输入组合](<docs/计划 Plans/研究计划 Research Plan/输出状态与输入组合.md>)。
 
-2026年11月29日已实现 `input_m_only` 并完成 Qwen3-4B 的16题四臂 CUDA 开发比较。EK 比 E0 多保留15个 draft、少用12次验证，HK 的 τ 与 EK 相同。固定 EK 对照后保留 prompt 均值初始化。8B 同题复核未复现 EK 的增量，E0 仍为默认参照。完整口径、T0 和数据边界见 [研究结论](<docs/研究记录 Research Record/2026-11-29 Input M-only 四臂开发结论.md>) 与 [运行记录](<docs/运行记录 Run Record/2026-11-29 Input M-only 四臂 CUDA 开发对照.md>)。算法见 [总体讨论与简图](<docs/研究记录 Research Record/2026-11-27 Input探测状态与四组方案.md>)、[EMA与Holt](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description EMA与Holt.md>) 与 [Kalman](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description Kalman.md>)。
+当前已实现 `input_m_only`。4B 开发对照中，EK 相对 E0 改善接受量，8B 同题复核未复现增量，E0 仍为默认参照。详细阈值、统计和复现方法见[研究结论](<docs/研究记录 Research Record/2026-11-29 Input M-only 四臂开发结论.md>)及[运行记录](<docs/运行记录 Run Record/2026-11-29 Input M-only 四臂 CUDA 开发对照.md>)。相关机制见[总体讨论与简图](<docs/研究记录 Research Record/2026-11-27 Input探测状态与四组方案.md>)、[EMA与Holt](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description EMA与Holt.md>)和[Kalman](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description Kalman.md>)。
 
 # 一、文档入口
 | **文档** | **维护内容** |
