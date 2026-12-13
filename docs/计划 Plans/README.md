@@ -6,4 +6,4 @@
 
 - [开发计划](<../开发计划 Development Plan 去噪推测解码.md>)
 - [缺陷记录](<../缺陷记录 Bug Report 去噪推测解码.md>)
-- [研究计划](<../研究计划 Research Plan 去噪推测解码.md>)
+- [研究计划](<研究计划 Research Plan/README.md>)

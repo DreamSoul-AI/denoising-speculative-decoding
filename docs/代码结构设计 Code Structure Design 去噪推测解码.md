@@ -106,7 +106,10 @@ denoising-speculative-decoding/
     ├── 文献调研 Literature Review 去噪推测解码.md
     ├── 架构设计 Architecture Design 去噪推测解码.md
     ├── 代码结构设计 Code Structure Design 去噪推测解码.md
-    ├── 研究计划 Research Plan 去噪推测解码.md
+    ├── 计划 Plans/
+    │   └── 研究计划 Research Plan/
+    │       ├── README.md
+    │       └── 按问题拆分的专题 Markdown
     ├── 开发计划 Development Plan 去噪推测解码.md
     ├── 缺陷记录 Bug Report 去噪推测解码.md
     ├── 开发记录 Development Record/
