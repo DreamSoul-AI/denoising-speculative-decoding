@@ -158,6 +158,94 @@ def test_partial_failure_reports_only_already_committed_accepts():
     assert not result.evidence_complete
 
 
+@pytest.mark.parametrize('eos,budget,reject,expected_group', [
+    ((), 6, False, 3),
+    ((), 4, False, 0),
+    ((5,), 9, False, 0),
+    ((), 5, True, 1),
+], ids=['bonus-before-next-probe', 'budget-terminal', 'eos-terminal', 'rejected-drafts'])
+def test_round_last_applies_only_retained_groups_with_next_probe(eos, budget, reject, expected_group):
+    model, sink = PositionSession(reject=reject), Sink()
+    config = spec() | {'method': 'input_m_only', 'm_only': {'arm': 'E0', 'round_weighting': 'last'}}
+    config.pop('trajectory')
+    provider = build_mask_provider(config, model.embedding_table)
+    request = DecodeRequest(Prompt('positions', (0, 1, 2)), config, max_new_tokens=budget, eos_ids=eos)
+    result = generate(request, model, provider, sink)
+    tokens = result.committed
+    level = model.embedding_table[:3].mean(0)
+    level = level + .1 * (model.embedding_table[tokens[0]] - level)
+    applied = 0
+    for i, embeds in enumerate(model.blocks[1:]):
+        if i > 0:
+            preceding = result.stats['trace'][i - 1]['committed_tokens']
+            applied = len(preceding)
+            level = level + (.1 if applied == 1 else 1 - .9**applied) * (
+                model.embedding_table[preceding[-1]] - level)
+        owners = embeds.shape[1] // 3
+        torch.testing.assert_close(embeds[0, owners:], level.repeat(2 * owners, 1), rtol=0, atol=0)
+    assert applied == provider.last_probe_group_size == expected_group
+    assert provider.committed_steps == len(tokens)
+    torch.testing.assert_close(provider.M, level, rtol=0, atol=0)
+    assert model.calls == 1 + result.stats['decode_calls']
+    verdict = audit_run(sink.rows, request.sources)
+    assert verdict.source_integrity and verdict.argmax_coverage and verdict.argmax_correctness
+
+
+@pytest.mark.parametrize('eos,budget', [((5,), 9), ((), 6)], ids=['eos-clip', 'budget-clip'])
+def test_last_visible_direction_uses_actual_retained_root(eos, budget):
+    model, sink = PositionSession(), Sink()
+    config = spec() | {'method': 'input_m_only', 'm_only': {'arm': 'E0', 'probe_direction': 'last_visible'}}
+    config.pop('trajectory')
+    provider = build_mask_provider(config, model.embedding_table)
+    request = DecodeRequest(Prompt('positions', (0, 1, 2)), config, max_new_tokens=budget, eos_ids=eos)
+    result = generate(request, model, provider, sink)
+    tokens = result.committed
+    prefill_masks = model.blocks[0][0, 3:]
+    torch.testing.assert_close(prefill_masks / prefill_masks[0].norm(),
+                               model.embedding_table[2].repeat(2, 1))
+    for embeds in model.blocks[1:]:
+        owners = embeds.shape[1] // 3
+        masks = embeds[0, owners:]
+        torch.testing.assert_close(masks / masks[0].norm(), embeds[0, 0].repeat(2 * owners, 1))
+    assert torch.equal(provider.visible_embedding, model.embedding_table[tokens[-1]])
+    assert provider.committed_steps == len(tokens) and model.calls == 1 + result.stats['decode_calls']
+    verdict = audit_run(sink.rows, request.sources)
+    assert verdict.source_integrity and verdict.argmax_coverage and verdict.argmax_correctness
+
+
+@pytest.mark.parametrize('eos,budget,reject,expected', [
+    ((4,), 12, False, [3, 4]),
+    ((), 5, False, [3, 4, 5, 6, 7]),
+    ((), 5, True, [3, 4, 5, 6, 7]),
+], ids=['eos-trim', 'budget-trim', 'rejected-drafts'])
+def test_m_only_commit_order_and_shared_slots(eos, budget, reject, expected):
+    model, sink = PositionSession(reject=reject), Sink()
+    config = spec() | {'method': 'input_m_only', 'm_only': {'arm': 'H1', 'alpha': .2, 'beta': .8}}
+    config.pop('trajectory')
+    provider = build_mask_provider(config, model.embedding_table)
+    request = DecodeRequest(Prompt('positions', (0, 1, 2)), config, max_new_tokens=budget, eos_ids=eos)
+    result = generate(request, model, provider, sink)
+    replay = build_mask_provider(config, model.embedding_table)
+    replay.init_from_prompt(model.embedding_table[:3])
+    torch.testing.assert_close(model.blocks[0][0, 3:], replay.M.repeat(2, 1))
+    previous = model.embedding_table[2]
+    first = model.embedding_table[expected[0]]
+    replay.on_token_committed(first, previous)
+    previous = first
+    for block, trace in zip(model.blocks[1:], result.stats['trace'], strict=True):
+        owners = block.shape[1] // 3
+        torch.testing.assert_close(block[0, owners:], replay.M.repeat(2 * owners, 1))
+        for token in trace['committed_tokens']:
+            observation = model.embedding_table[token]
+            replay.on_token_committed(observation, previous)
+            previous = observation
+    assert list(result.committed) == expected and provider.committed_steps == len(expected)
+    torch.testing.assert_close(provider.M, replay.M)
+    torch.testing.assert_close(provider.V, replay.V)
+    verdict = audit_run(sink.rows, request.sources)
+    assert verdict.argmax_coverage and verdict.argmax_correctness
+
+
 @pytest.mark.parametrize('kind', ['order0', 'difference', 'holt', 'kalman', 'fixed_gain'])
 @pytest.mark.parametrize('mode', ['static', 'dynamic'])
 def test_tiny_transformer_committed_argmax_and_cpu_ar_diagnostic(kind, mode):

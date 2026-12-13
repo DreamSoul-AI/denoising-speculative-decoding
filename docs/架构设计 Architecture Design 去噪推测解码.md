@@ -1,11 +1,11 @@
 **去噪推测解码 架构设计**
-更新日期：2026年11月4日。状态：当前选定设计。科学职责保持；源码组织的目标是 `structure` / `flow` 两柱。解码合同已迁入 `structure/api`，其余模块尚未按该目标搬迁。实现差距和验收顺序见 [开发计划](<开发计划 Development Plan 去噪推测解码.md>) 与 [代码结构设计](<代码结构设计 Code Structure Design 去噪推测解码.md>)。机制见 [通用调研 General Research](<调研 Search/通用调研 General Search/通用调研 General Research 去噪推测解码.md>)，历史数字见 [运行记录](<运行记录 Run Record/2026-10-31 历史证据归位.md>)，文件职责见 [代码结构设计](<代码结构设计 Code Structure Design 去噪推测解码.md>)，实验问题见 [研究计划](<研究计划 Research Plan 去噪推测解码.md>)。
+更新日期：2026年11月4日。状态：当前选定设计。科学职责保持；源码组织的目标是 `structure` / `flow` 两柱。解码合同已迁入 `structure/api`，其余模块尚未按该目标搬迁。实现差距和验收顺序见 [开发计划](<开发计划 Development Plan 去噪推测解码.md>) 与 [代码结构设计](<代码结构设计 Code Structure Design 去噪推测解码.md>)。机制见 [通用调研 General Research](<调研 Search/通用调研 General Search/通用调研 General Research 去噪推测解码.md>)，历史数字见 [运行记录](<运行记录 Run Record/2026-10-31 历史证据归位.md>)，文件职责见 [代码结构设计](<代码结构设计 Code Structure Design 去噪推测解码.md>)，实验问题见 [研究计划](<计划 Plans/研究计划 Research Plan/README.md>)。
 
 ## 当前 input 研究合同（2026年11月27日）
 
 目标职责保持为公共起草树、块验证、提交与缓存。新的四臂仅改变探测状态更新，统一将共享 M 写入各附属槽，不添加第二套 decoder。固定增益臂维护 M 或 M/V，Kalman 臂另维护逐维 P，离线 Q/R 与初始规则在推理中冻结。初始化和当前样本 warm-up 由已冻结规则驱动，不能读取未来标签。M-only 及相应 calibration 是待实施合同，现有显式 M+hV 仍按历史协议区分。
 
-历史前沿仿射校准通过策略级 frontier_logits／label_root hook 取得 probe 与延迟同位置标签，继续由公共 decoder 持有 cache 和裁剪。它不是当前四臂之一，未通过真实来源桥接的条件不标为已验证。详细边界见 [当前总体讨论](<研究记录 Research Record/2026-11-27 Input探测状态与四组方案.md>) 与 [研究计划](<研究计划 Research Plan 去噪推测解码.md>)。
+历史前沿仿射校准通过策略级 frontier_logits／label_root hook 取得 probe 与延迟同位置标签，继续由公共 decoder 持有 cache 和裁剪。它不是当前四臂之一，未通过真实来源桥接的条件不标为已验证。详细边界见 [当前总体讨论](<研究记录 Research Record/2026-11-27 Input探测状态与四组方案.md>) 与 [研究计划](<计划 Plans/研究计划 Research Plan/README.md>)。
 
 # 一、从研究目标推导架构
 ## （一）目标、上下文与约束
@@ -75,6 +75,8 @@ flowchart LR
 新output_trajectory组合输入路线的同一状态递推核心，但观测为真实final hidden。decoder以位置及forward提交观测，根与最终保留draft可用，未经过forward的bonus不可用；停止轮也记录可取得的已提交hidden。owner的slot目标q对应预测hidden位置q−1，距离从最后真实观测位置计算。读出固定为prompt hidden范数归一→真实输出头softmax→输入embedding期望，支持untied头，不混用旧output_hidden行为。预测不吸收draft或proxy，不创建额外forward。
 
 输入轨迹策略单独拥有每条 prompt 的 M、V、上次正式观测和提交步数。共同初始化为 prompt 均值与零速度；差分观测起点为 prompt 最后一个 embedding。Kalman 采用每个 embedding 分量的二状态模型，共享一个二阶协方差，固定 Q/R；该简化不宣称跨分量最优或基于残差自适应噪声。稳态冻结增益须实际收敛，否则拒绝配置。
+
+当前 M-only 策略统一从已提交状态读取共享 M。零阶与水平—趋势 Kalman 分别维护每维标量 P 与 2×2 P，在线递推协方差，Q/R 在推理前冻结。prefill 首 token 和后续保留的修正或 bonus 沿用公共提交事件，各产生一次更新。所有候选枝、KV、验证与结束裁剪仍由公共解码器管理。
 
 `covariance`、`process_noise` 与 `measurement_noise` 保存共同尺度下的归一化 P/Q/R。实际 P、Q、R 同乘正数 s² 不改变 G，因此输入版直接递推无量纲系数，不声称已经从 fit 数据识别绝对噪声或得到物理单位下的 P。默认 P0=I、Q=diag(0.01,0.01)、R=1；冻结增益模式从同样参数求稳态，再以稳态 P/G 开始状态修正，M/V 的共同初值保持不变。
 
