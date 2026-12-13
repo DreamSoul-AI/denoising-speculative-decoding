@@ -34,3 +34,11 @@ studies/qwen3_4b_bf16_directions/docs/direction_pending.json
 
 /.local/
 /.shared/
+
+# Workspace local configuration and system metadata.
+USER.md
+.tmp/
+.local/
+.shared
+Thumbs.db
+desktop.ini
