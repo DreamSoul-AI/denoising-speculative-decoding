@@ -5,9 +5,9 @@
 
 已实现的 K 校正是协议 `postcommit-final-norm-v1` 的合成工程夹具，不是 2026年10月31日会议中的 trajectory 与 observation 联合更新，也不是 Kalman 滤波。160 对数据协议和真实模型收益都还没有执行。会议方法的合成测量见 [联合 mask 检查](<docs/运行记录 Run Record/2026-11-01 联合mask检查.md>)。
 
-来源校准研究使用固定的外部方法和测试条件，本仓实现状态不变。以实际接受量和 τ 判读，端到端延迟按现行[研究计划](<docs/计划 Plans/研究计划 Research Plan/README.md>)判读。试验条件、指标与详细结果见[前沿校准研究](<docs/运行记录 Run Record/2026-11-20 六十分钟前沿校准研究.md>)。
+来源校准研究使用固定的外部方法和测试条件，本仓实现状态不变。以实际接受量和 τ 判读，端到端延迟按现行[研究计划](<docs/研究计划 Research Plan/README.md>)判读。试验条件、指标与详细结果见[前沿校准研究](<docs/运行记录 Run Record/2026-11-20 六十分钟前沿校准研究.md>)。
 
-当前已完成8B input/output固定八臂比较：input零阶τ=1.5030；output零阶1.2331、Kalman1.3011。output Kalman对自身零阶有正向差异，但这版固定读出下output整体落后input。条件、接受量和区间见[8B路线比较](<docs/研究记录 Research Record/2026-11-21 8B输入输出路线比较.md>)与[运行记录](<docs/运行记录 Run Record/2026-11-21 8B输入输出状态比较.md>)；4B E1保留在[首轮记录](<docs/研究记录 Research Record/2026-11-21 输入状态首轮比较.md>)。这些是历史显式外推与输出读出的结果，不是当前 M-only 四臂结果。独立 Output M 的复测、输入组合与外部残差见[输出状态与输入组合](<docs/计划 Plans/研究计划 Research Plan/输出状态与输入组合.md>)。
+当前已完成8B input/output固定八臂比较：input零阶τ=1.5030；output零阶1.2331、Kalman1.3011。output Kalman对自身零阶有正向差异，但这版固定读出下output整体落后input。条件、接受量和区间见[8B路线比较](<docs/研究记录 Research Record/2026-11-21 8B输入输出路线比较.md>)与[运行记录](<docs/运行记录 Run Record/2026-11-21 8B输入输出状态比较.md>)；4B E1保留在[首轮记录](<docs/研究记录 Research Record/2026-11-21 输入状态首轮比较.md>)。这些是历史显式外推与输出读出的结果，不是当前 M-only 四臂结果。独立 Output M 的复测、输入组合与外部残差见[输出状态与输入组合](<docs/研究计划 Research Plan/输出状态与输入组合.md>)。
 
 当前已实现 `input_m_only`。4B 开发对照中，EK 相对 E0 改善接受量，8B 同题复核未复现增量，E0 仍为默认参照。详细阈值、统计和复现方法见[研究结论](<docs/研究记录 Research Record/2026-11-29 Input M-only 四臂开发结论.md>)及[运行记录](<docs/运行记录 Run Record/2026-11-29 Input M-only 四臂 CUDA 开发对照.md>)。相关机制见[总体讨论与简图](<docs/研究记录 Research Record/2026-11-27 Input探测状态与四组方案.md>)、[EMA与Holt](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description EMA与Holt.md>)和[Kalman](<docs/算法说明 Algorithm Description/算法说明 Algorithm Description Kalman.md>)。
 
@@ -15,12 +15,12 @@
 | **文档** | **维护内容** |
 | --- | --- |
 | [协作约定](AGENTS.md) | 资料定位、适用规范及执行边界 |
-| [通用调研 General Research 去噪推测解码](<docs/调研 Search/通用调研 General Search/通用调研 General Research 去噪推测解码.md>) | 机制、方案、直接来源与当前判断 |
-| [文献调研 Literature Review 去噪推测解码](<docs/调研 Search/文献调研 Literature Search/文献调研 Literature Review 去噪推测解码.md>) | 已读文献、阅读深度和与本项目的关系 |
-| [架构设计 Architecture Design 去噪推测解码](<docs/架构设计 Architecture Design 去噪推测解码.md>) | 职责、状态、流程、质量目标和取舍 |
-| [代码结构设计 Code Structure Design 去噪推测解码](<docs/代码结构设计 Code Structure Design 去噪推测解码.md>) | 模块责任、接口、依赖和测试镜像 |
-| [研究计划 Research Plan 去噪推测解码](<docs/计划 Plans/研究计划 Research Plan/README.md>) | 研究问题、假设、对照和停止规则 |
-| [开发计划 Development Plan 去噪推测解码](<docs/开发计划 Development Plan 去噪推测解码.md>) | 剩余工程、验收和待确认的来源策略 |
+| [通用调研 General Research 去噪推测解码](<docs/通用调研 General Search/通用调研 General Research 去噪推测解码.md>) | 机制、方案、直接来源与当前判断 |
+| [文献调研 Literature Review 去噪推测解码](<docs/文献调研 Literature Search/文献调研 Literature Review 去噪推测解码.md>) | 已读文献、阅读深度和与本项目的关系 |
+| [架构设计 Architecture Design 去噪推测解码](<docs/代码架构设计 Code Architecture Design/架构设计 Architecture Design 去噪推测解码.md>) | 职责、状态、流程、质量目标和取舍 |
+| [代码结构设计 Code Structure Design 去噪推测解码](<docs/代码结构设计 Code Structure Design/代码结构设计 Code Structure Design 去噪推测解码.md>) | 模块责任、接口、依赖和测试镜像 |
+| [研究计划 Research Plan 去噪推测解码](<docs/研究计划 Research Plan/README.md>) | 研究问题、假设、对照和停止规则 |
+| [开发计划 Development Plan 去噪推测解码](<docs/开发计划 Development Plan/开发计划 Development Plan 去噪推测解码.md>) | 剩余工程、验收和待确认的来源策略 |
 | [缺陷记录 Bug Report 去噪推测解码](<docs/缺陷记录 Bug Report 去噪推测解码.md>) | 尚未关闭的问题 |
 | [开发记录 Development Record](<docs/开发记录 Development Record/INDEX.md>) | 代码与文档结构调整。目录见 [INDEX](<docs/开发记录 Development Record/INDEX.md>)。 |
 | [运行记录 Run Record](<docs/运行记录 Run Record/INDEX.md>) | 实际执行、环境与结果。目录见 [INDEX](<docs/运行记录 Run Record/INDEX.md>)。 |
@@ -32,7 +32,7 @@
 
 共享 M 通过 `spec.method: input_m_only` 和 `spec.m_only.arm` 启用，臂名可选 E0、EK、H1、HK。Kalman 臂需显式给出冻结的 Q/R/P0，HK 另需趋势 Q 与 P0。当前四臂开发入口为 `python -m studies.trajectory_observation.flow.input_m_only`。旧的显式距离外推由 `input_trajectory` 继续提供。
 
-E0 默认逐 token 更新。研究对照 `spec.m_only.round_weighting: last` 仅在存在下一探测块时，把上一轮保留观测的权重集中到末枚 token。逐次提交仍由原验证循环负责。 [研究计划](<docs/计划 Plans/研究计划 Research Plan/README.md>)。
+E0 默认逐 token 更新。研究对照 `spec.m_only.round_weighting: last` 仅在存在下一探测块时，把上一轮保留观测的权重集中到末枚 token。逐次提交仍由原验证循环负责。 [研究计划](<docs/研究计划 Research Plan/README.md>)。
 
 幅度对照 `spec.m_only.probe_norm: prompt_median` 用该题 hard prompt token embedding 的 L2 范数下中位数标定所有软槽。该选项只改变固定 E0 的读出，与轮内末枚加权分开使用。
 

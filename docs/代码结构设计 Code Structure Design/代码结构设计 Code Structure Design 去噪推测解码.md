@@ -1,5 +1,5 @@
 **去噪推测解码 代码结构设计**
-更新日期：2026年11月4日。状态：目标布局改为 `structure` / `flow` 两柱。行为合同由 [架构设计](<架构设计 Architecture Design 去噪推测解码.md>) 维护。按下面第四节分步搬迁，现有违反冻结在该节的 legacy 清单里。步骤 1 已把解码合同放到 `structure/api/decode_api.py`，`contracts.py` 已删除。步骤 2 已把树拆到 `structure/algorithm/decode/`，`tree.py` 已删除。步骤 3 已把 `masks.py` 拆到 `structure/algorithm/mask/`，顶层再导出已删除。步骤 4 已把 `decode.py` 迁到 `structure/algorithm/decode/loop.py`，顶层再导出已删除。步骤 5–8 未做。
+更新日期：2026年11月4日。状态：目标布局改为 `structure` / `flow` 两柱。行为合同由 [架构设计](<../代码架构设计 Code Architecture Design/架构设计 Architecture Design 去噪推测解码.md>) 维护。按下面第四节分步搬迁，现有违反冻结在该节的 legacy 清单里。步骤 1 已把解码合同放到 `structure/api/decode_api.py`，`contracts.py` 已删除。步骤 2 已把树拆到 `structure/algorithm/decode/`，`tree.py` 已删除。步骤 3 已把 `masks.py` 拆到 `structure/algorithm/mask/`，顶层再导出已删除。步骤 4 已把 `decode.py` 迁到 `structure/algorithm/decode/loop.py`，顶层再导出已删除。步骤 5–8 未做。
 
 ## 当前 input 的工程落点（2026年11月27日）
 
@@ -102,15 +102,17 @@ denoising-speculative-decoding/
 │   │       └── process/test_run.py
 │   └── tools/test_run_tests.py
 └── docs/
-    ├── 通用调研 General Research 去噪推测解码.md
-    ├── 文献调研 Literature Review 去噪推测解码.md
-    ├── 架构设计 Architecture Design 去噪推测解码.md
-    ├── 代码结构设计 Code Structure Design 去噪推测解码.md
-    ├── 计划 Plans/
-    │   └── 研究计划 Research Plan/
-    │       ├── README.md
-    │       └── 按问题拆分的专题 Markdown
-    ├── 开发计划 Development Plan 去噪推测解码.md
+    ├── README.md
+    ├── 通用调研 General Search/
+    ├── 文献调研 Literature Search/
+    ├── 代码架构设计 Code Architecture Design/
+    ├── 代码结构设计 Code Structure Design/
+    ├── 研究计划 Research Plan/
+    │   ├── README.md
+    │   ├── 按问题拆分的专题 Markdown
+    │   └── 历史/
+    ├── 研究计划 Research Plan 去噪推测解码.md  # 原章节及锚点的历史入口
+    ├── 开发计划 Development Plan/
     ├── 缺陷记录 Bug Report 去噪推测解码.md
     ├── 开发记录 Development Record/
     └── 运行记录 Run Record/
