@@ -203,7 +203,7 @@ flowchart TD
 
 下一次执行前冻结：实际模型版本、数据清单、生成与树协议、四臂公式、初始化／warm-up规则、Q/R/P0参数化、fit/dev/eval隔离、搜索范围、主要比较、样本量与资源预算。若预算缩减，在看eval前修改协议并记录。正确性或资源失败时停止新派发并保留已发生结果。
 
-工程承接沿 [开发计划](<开发计划 Development Plan 去噪推测解码.md>)、[架构设计](<架构设计 Architecture Design 去噪推测解码.md>) 与 [代码结构设计](<代码结构设计 Code Structure Design 去噪推测解码.md>)。先核对实现差距再登记最小改动，不另写decoder或修改第三方来源树。新结果进入日期研究／运行记录，当前计划只保留判断和后续。
+工程承接沿 [开发计划](<开发计划 Development Plan/开发计划 Development Plan 去噪推测解码.md>)、[架构设计](<代码架构设计 Code Architecture Design/架构设计 Architecture Design 去噪推测解码.md>) 与 [代码结构设计](<代码结构设计 Code Structure Design/代码结构设计 Code Structure Design 去噪推测解码.md>)。先核对实现差距再登记最小改动，不另写decoder或修改第三方来源树。新结果进入日期研究／运行记录，当前计划只保留判断和后续。
 
 ## 八、暂缓方向、文献与可追溯入口
 

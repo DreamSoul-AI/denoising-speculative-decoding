@@ -1,7 +1,7 @@
 **去噪推测解码 文献调研**
 更新于2026年12月13日。第六章补读写入前信息源。第一至五章保留2026年10月31日的调研范围与当时的阅读限制。
 
-机制实现见 [通用调研](<../通用调研 General Search/通用调研 General Research 去噪推测解码.md>)，待检验主张见 [研究计划](<../../计划 Plans/研究计划 Research Plan/README.md>)。
+机制实现见 [通用调研](<../通用调研 General Search/通用调研 General Research 去噪推测解码.md>)，待检验主张见 [研究计划](<../计划 Plans/研究计划 Research Plan/README.md>)。
 
 # 一、问题与检索边界
 要比较的问题是：不训练额外起草器时，同一目标模型怎样提出多个 token，以及什么证据能把接受效率、正确性和速度分开。
@@ -43,4 +43,4 @@
 | Oliaro 等，[SuffixDecoding: Extreme Speculative Decoding for Emerging AI Applications，v3 §3](https://arxiv.org/html/2411.04975v3#S3)，2025年10月7日 | 在已提交前缀上查后缀树。全局树来自以往输出，请求树来自本次提示与已生成部分，按出现次数和后继路径扩展 | 可用已确认 ID、词串与计数，无需未选行。跨请求库需要事前获准且与开发题隔离的历史。本批只保留本请求最近后继作反方，不复现多长度建树与选树 |
 | Fu 等，[Break the Sequential Dependency of LLM Inference Using Lookahead Decoding](https://proceedings.mlr.press/v235/fu24a.html)。[v1 图 1 与 §3](https://arxiv.org/html/2402.02057v1#S3)，2024年2月3日。[作者代码 eed010d](https://github.com/hao-ai-lab/LookaheadDecoding/blob/eed010da9c7b1867912675d480feec5629e0c2d0/lade/decoding.py#L1072-L1116) | 前瞻分支把固定窗口中跨次 Jacobi 迭代的候选词串写入池，已知末词查池后由验证分支检查。更新用前瞻行及窗口历史，校验另用验证行 | 两支可合用一次前向，但仍须前瞻查询行、位置及独立注意力布局。旧树没有这个窗口，不能以兄弟硬行替代 |
 
-**筛选结果。** 选择第一项的未选子行来源做归档检验。它不要求把已提交 embedding 再外推一步，不对已确认的硬行分布做趋势计算，也不依赖拒稿词与正式替代的差。后两项分别约束重复历史解释和现有树的实物边界。三篇论文均未验证把这种信息写回本项目的下一次 mask。[本项目假设、时序和停止门](<../../计划 Plans/研究计划 Research Plan/一步 mask 与因果观测.md#未选硬子行的同词后继>)
+**筛选结果。** 选择第一项的未选子行来源做归档检验。它不要求把已提交 embedding 再外推一步，不对已确认的硬行分布做趋势计算，也不依赖拒稿词与正式替代的差。后两项分别约束重复历史解释和现有树的实物边界。三篇论文均未验证把这种信息写回本项目的下一次 mask。[本项目假设、时序和停止门](<../计划 Plans/研究计划 Research Plan/一步 mask 与因果观测.md#未选硬子行的同词后继>)

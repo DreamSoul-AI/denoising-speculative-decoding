@@ -17,9 +17,18 @@
 | 8B表示路线比较 | [8B输入输出路线比较](<研究记录 Research Record/2026-11-21 8B输入输出路线比较.md>) |
 | 4B／8B方案总表 | [统一对照与缺格](<研究记录 Research Record/2026-11-21 4B与8B统一对照.md>) |
 | 运行记录 | [INDEX.md](<运行记录 Run Record/INDEX.md>) |
-| 调研与证据 | [调研与证据](<调研 Search/README.md>) |
-| 设计与合同 | [设计与合同](<设计 Design/README.md>) |
-| 计划与缺陷 | [计划与缺陷](<计划 Plans/README.md>) |
-| 开发与验证 | [开发与验证](<开发 Development/README.md>) |
+| 通用调研 | [通用调研](<通用调研 General Search/通用调研 General Research 去噪推测解码.md>) |
+| 文献调研 | [文献调研](<文献调研 Literature Search/文献调研 Literature Review 去噪推测解码.md>) |
+| 代码架构设计 | [架构设计](<代码架构设计 Code Architecture Design/架构设计 Architecture Design 去噪推测解码.md>) |
+| 代码结构设计 | [代码结构设计](<代码结构设计 Code Structure Design/代码结构设计 Code Structure Design 去噪推测解码.md>) |
+| 开发计划 | [开发计划](<开发计划 Development Plan/开发计划 Development Plan 去噪推测解码.md>) |
+| 活动缺陷 | [缺陷记录](<缺陷记录 Bug Report 去噪推测解码.md>) |
 
 现行设计与计划从对应入口维护。历史开发、运行证据和研究素材按原有记录定位，保留实际日期、版本及证据来源。
+
+## 开发与验证入口
+
+- [科学 CLI](../src/spec_mtp/__main__.py)
+- [包与命令配置](../pyproject.toml)
+- [测试清单](../tests/manifest.json)
+- [CPU 检查工作流](../.github/workflows/cpu-checks.yml)

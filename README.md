@@ -15,12 +15,12 @@
 | **文档** | **维护内容** |
 | --- | --- |
 | [协作约定](AGENTS.md) | 资料定位、适用规范及执行边界 |
-| [通用调研 General Research 去噪推测解码](<docs/调研 Search/通用调研 General Search/通用调研 General Research 去噪推测解码.md>) | 机制、方案、直接来源与当前判断 |
-| [文献调研 Literature Review 去噪推测解码](<docs/调研 Search/文献调研 Literature Search/文献调研 Literature Review 去噪推测解码.md>) | 已读文献、阅读深度和与本项目的关系 |
-| [架构设计 Architecture Design 去噪推测解码](<docs/架构设计 Architecture Design 去噪推测解码.md>) | 职责、状态、流程、质量目标和取舍 |
-| [代码结构设计 Code Structure Design 去噪推测解码](<docs/代码结构设计 Code Structure Design 去噪推测解码.md>) | 模块责任、接口、依赖和测试镜像 |
+| [通用调研 General Research 去噪推测解码](<docs/通用调研 General Search/通用调研 General Research 去噪推测解码.md>) | 机制、方案、直接来源与当前判断 |
+| [文献调研 Literature Review 去噪推测解码](<docs/文献调研 Literature Search/文献调研 Literature Review 去噪推测解码.md>) | 已读文献、阅读深度和与本项目的关系 |
+| [架构设计 Architecture Design 去噪推测解码](<docs/代码架构设计 Code Architecture Design/架构设计 Architecture Design 去噪推测解码.md>) | 职责、状态、流程、质量目标和取舍 |
+| [代码结构设计 Code Structure Design 去噪推测解码](<docs/代码结构设计 Code Structure Design/代码结构设计 Code Structure Design 去噪推测解码.md>) | 模块责任、接口、依赖和测试镜像 |
 | [研究计划 Research Plan 去噪推测解码](<docs/计划 Plans/研究计划 Research Plan/README.md>) | 研究问题、假设、对照和停止规则 |
-| [开发计划 Development Plan 去噪推测解码](<docs/开发计划 Development Plan 去噪推测解码.md>) | 剩余工程、验收和待确认的来源策略 |
+| [开发计划 Development Plan 去噪推测解码](<docs/开发计划 Development Plan/开发计划 Development Plan 去噪推测解码.md>) | 剩余工程、验收和待确认的来源策略 |
 | [缺陷记录 Bug Report 去噪推测解码](<docs/缺陷记录 Bug Report 去噪推测解码.md>) | 尚未关闭的问题 |
 | [开发记录 Development Record](<docs/开发记录 Development Record/INDEX.md>) | 代码与文档结构调整。目录见 [INDEX](<docs/开发记录 Development Record/INDEX.md>)。 |
 | [运行记录 Run Record](<docs/运行记录 Run Record/INDEX.md>) | 实际执行、环境与结果。目录见 [INDEX](<docs/运行记录 Run Record/INDEX.md>)。 |

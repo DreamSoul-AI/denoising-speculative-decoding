@@ -10,7 +10,11 @@ LINK = re.compile(r'\]\((?:<([^>]+)>|([^\s)]+))\)')
 
 def test_every_doc_is_linked_from_agents():
     docs = (ROOT / 'docs').resolve()
-    canonical = set(docs.glob('*.md')) | set((docs / '调研 Search').glob('*/*.md'))
+    canonical = set(docs.glob('*.md'))
+    for role in ('通用调研 General Search', '文献调研 Literature Search',
+                 '代码架构设计 Code Architecture Design', '代码结构设计 Code Structure Design',
+                 '开发计划 Development Plan'):
+        canonical.update((docs / role).glob('*.md'))
     pending = [ROOT / 'AGENTS.md']
     visited = set()
     while pending:
