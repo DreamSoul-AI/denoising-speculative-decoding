@@ -107,9 +107,11 @@ denoising-speculative-decoding/
     ├── 文献调研 Literature Search/
     ├── 代码架构设计 Code Architecture Design/
     ├── 代码结构设计 Code Structure Design/
+    ├── 计划 Plans/
+    │   └── 研究计划 Research Plan/  # PR136 在用，暂留原位
+    │       ├── README.md
+    │       └── 按问题拆分的专题 Markdown
     ├── 研究计划 Research Plan/
-    │   ├── README.md
-    │   ├── 按问题拆分的专题 Markdown
     │   └── 历史/
     ├── 研究计划 Research Plan 去噪推测解码.md  # 原章节及锚点的历史入口
     ├── 开发计划 Development Plan/

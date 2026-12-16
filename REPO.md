@@ -28,7 +28,7 @@
 
 - [架构设计](<docs/代码架构设计 Code Architecture Design/架构设计 Architecture Design 去噪推测解码.md>) 维护目标职责、合同、状态、运行部署和验证，[代码结构设计](<docs/代码结构设计 Code Structure Design/代码结构设计 Code Structure Design 去噪推测解码.md>) 唯一维护目标目录、Python 文件责任、依赖与测试镜像
 
-- [研究计划](<docs/研究计划 Research Plan/README.md>) 是唯一中文计划首页。首页与按研究问题拆分的专题统一放在研究计划目录。旧英文计划与冻结子计划只从固定 Git 历史取证，不恢复并行正本
+- [研究计划](<docs/计划 Plans/研究计划 Research Plan/README.md>) 是唯一中文计划首页。首页与按研究问题拆分的专题统一放在研究计划目录。旧英文计划与冻结子计划只从固定 Git 历史取证，不恢复并行正本
 
 - [文献调研](<docs/文献调研 Literature Search/文献调研 Literature Review 去噪推测解码.md>)、[开发计划](<docs/开发计划 Development Plan/开发计划 Development Plan 去噪推测解码.md>)、[缺陷记录](<docs/缺陷记录 Bug Report 去噪推测解码.md>)、[开发记录](<docs/开发记录 Development Record/2026-10-31 工程重构与文档重整.md>) 和 [运行记录](<docs/运行记录 Run Record/2026-10-31 历史证据归位.md>) 分别维护学术证据、工程待办、活动缺陷、演进和实际结果
 
@@ -111,6 +111,6 @@
 
 ## 2026年12月17日文档职责布局
 
-通用调研、文献调研、代码架构设计、代码结构设计、开发计划和研究计划分别在 `docs/` 的对应职责目录维护；当前研究专题与已有 `研究计划 Research Plan/历史/` 合并到同一研究计划目录。旧版根研究计划及其原锚点保留作历史入口，现行首页为 [研究计划](<docs/研究计划 Research Plan/README.md>)。科学 CLI、包配置、测试和 CPU 工作流从 [研发导航](docs/README.md#开发与验证入口) 定位，导航不再另设混合的 Search、Plans、Design、Development 包装层。
+通用调研、文献调研、代码架构设计、代码结构设计和开发计划分别在 `docs/` 的对应职责目录维护。当前研究计划及专题暂留 `docs/计划 Plans/研究计划 Research Plan/`：在途研究 PR #136 正在修改该首页并从研究方法正文引用，先保留其路径和内容，避免抢改或断链；后续由该研究交付接续迁移。已有 `研究计划 Research Plan/历史/` 与旧版根研究计划及其原锚点继续保留作历史入口，现行首页为 [研究计划](<docs/计划 Plans/研究计划 Research Plan/README.md>)。科学 CLI、包配置、测试和 CPU 工作流从 [研发导航](docs/README.md#开发与验证入口) 定位，导航不再另设混合的 Search、Design、Development 包装层；旧 Plans 总览已并入研发导航，当前研究目录因在途工作保留。
 
 - 本轮局部采用 [Workspace 0f8d1f9](https://github.com/DreamSoul-AI/workspace/blob/0f8d1f9f5664ea817099ba5e52cd1e671f61475d/templates/software-engineering/AGENTS.template.md) 的按文档职责组织、导航与实际布局一致及迁移保全要求；原整版基线和项目专有约定保留。
