@@ -24,13 +24,13 @@
 
 - 项目中文名为“去噪推测解码”，已由 Enmao 确认。正文使用中文，源码标识、接口、命令与原始来源标题保留必要原文
 
-- [README](README.md) 维护项目现状及入口，[通用调研 General Research](<docs/通用调研 General Search/通用调研 General Research 去噪推测解码.md>) 维护机制、比较、来源和当前判断。历史测量在运行记录
+- [README](README.md) 维护项目现状及入口，[通用调研 General Research](<docs/通用调研 General Search/去噪推测解码 通用调研 General Research.md>) 维护机制、比较、来源和当前判断。历史测量在运行记录
 
 - [架构设计](<docs/代码架构设计 Code Architecture Design/架构设计 Architecture Design 去噪推测解码.md>) 维护目标职责、合同、状态、运行部署和验证，[代码结构设计](<docs/代码结构设计 Code Structure Design/代码结构设计 Code Structure Design 去噪推测解码.md>) 唯一维护目标目录、Python 文件责任、依赖与测试镜像
 
 - [研究计划](<docs/计划 Plans/研究计划 Research Plan/README.md>) 是唯一中文计划首页。首页与按研究问题拆分的专题统一放在研究计划目录。旧英文计划与冻结子计划只从固定 Git 历史取证，不恢复并行正本
 
-- [文献调研](<docs/文献调研 Literature Search/文献调研 Literature Review 去噪推测解码.md>)、[开发计划](<docs/开发计划 Development Plan/开发计划 Development Plan 去噪推测解码.md>)、[缺陷记录](<docs/缺陷记录 Bug Report 去噪推测解码.md>)、[开发记录](<docs/开发记录 Development Record/2026-10-31 工程重构与文档重整.md>) 和 [运行记录](<docs/运行记录 Run Record/2026-10-31 历史证据归位.md>) 分别维护学术证据、工程待办、活动缺陷、演进和实际结果
+- [文献调研](<docs/文献调研 Literature Search/去噪推测解码 文献调研 Literature Review.md>)、[开发计划](<docs/开发计划 Development Plan/开发计划 Development Plan 去噪推测解码.md>)、[缺陷记录](<docs/缺陷记录 Bug Report 去噪推测解码.md>)、[开发记录](<docs/开发记录 Development Record/2026-10-31 工程重构与文档重整.md>) 和 [运行记录](<docs/运行记录 Run Record/2026-10-31 历史证据归位.md>) 分别维护学术证据、工程待办、活动缺陷、演进和实际结果
 
 - 上述根入口和专项文档继续作为现有入口，文档角色与命名按 AGENTS.md 的文档分工与研发迭代章节维护。研究报告按职责归属：学术证据归文献调研，工程机制归通用调研，开发决定与演进写开发记录，实际执行从运行记录定位，提交与 PR 引用对应记录。Study、测试和工具不另建 README、PLAN、NUMBERS、审查、交接或逐事报告
 
