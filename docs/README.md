@@ -17,8 +17,8 @@
 | 8B表示路线比较 | [8B输入输出路线比较](<研究记录 Research Record/2026-11-21 8B输入输出路线比较.md>) |
 | 4B／8B方案总表 | [统一对照与缺格](<研究记录 Research Record/2026-11-21 4B与8B统一对照.md>) |
 | 运行记录 | [INDEX.md](<运行记录 Run Record/INDEX.md>) |
-| 通用调研 | [通用调研](<通用调研 General Search/通用调研 General Research 去噪推测解码.md>) |
-| 文献调研 | [文献调研](<文献调研 Literature Search/文献调研 Literature Review 去噪推测解码.md>) |
+| 通用调研 | [通用调研](<通用调研 General Search/去噪推测解码 通用调研 General Research.md>) |
+| 文献调研 | [文献调研](<文献调研 Literature Search/去噪推测解码 文献调研 Literature Review.md>) |
 | 代码架构设计 | [架构设计](<代码架构设计 Code Architecture Design/架构设计 Architecture Design 去噪推测解码.md>) |
 | 代码结构设计 | [代码结构设计](<代码结构设计 Code Structure Design/代码结构设计 Code Structure Design 去噪推测解码.md>) |
 | 开发计划 | [开发计划](<开发计划 Development Plan/开发计划 Development Plan 去噪推测解码.md>) |
