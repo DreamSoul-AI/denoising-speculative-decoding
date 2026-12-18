@@ -8,7 +8,7 @@ import subprocess
 DOCS = {
     'docs/README.md',
     'docs/研究方法 Research Method 去噪推测解码.md',
-    'docs/研究记录 Research Record/2026-11-27 Input探测状态与四组方案.md',
+    'docs/记录 Records/研究记录 Research Record/2026-11-27 Input探测状态与四组方案.md',
 }
 
 
