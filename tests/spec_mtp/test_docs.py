@@ -41,12 +41,12 @@ def test_relative_markdown_links_resolve():
 
 def test_first_party_docs_have_one_canonical_chinese_copy():
     expected_paths = {
-        '通用调研 General Search/去噪推测解码 通用调研 General Research.md',
-        '文献调研 Literature Search/去噪推测解码 文献调研 Literature Review.md',
-        '代码架构设计 Code Architecture Design/架构设计 Architecture Design 去噪推测解码.md',
-        '代码结构设计 Code Structure Design/代码结构设计 Code Structure Design 去噪推测解码.md',
+        '去噪推测解码 通用调研 General Research.md',
+        '去噪推测解码 文献调研 Literature Review.md',
+        '架构设计 Architecture Design 去噪推测解码.md',
+        '代码结构设计 Code Structure Design 去噪推测解码.md',
         '研究计划 Research Plan 去噪推测解码.md',
-        '开发计划 Development Plan/开发计划 Development Plan 去噪推测解码.md',
+        '开发计划 Development Plan 去噪推测解码.md',
         '缺陷记录 Bug Report 去噪推测解码.md',
     }
     docs = ROOT / 'docs'
