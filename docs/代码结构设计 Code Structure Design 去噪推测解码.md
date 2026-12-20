@@ -102,15 +102,19 @@ denoising-speculative-decoding/
 │   │       └── process/test_run.py
 │   └── tools/test_run_tests.py
 └── docs/
-    ├── 通用调研 General Research 去噪推测解码.md
-    ├── 文献调研 Literature Review 去噪推测解码.md
-    ├── 架构设计 Architecture Design 去噪推测解码.md
-    ├── 代码结构设计 Code Structure Design 去噪推测解码.md
+    ├── README.md
+    ├── 通用调研 General Search/
+    ├── 文献调研 Literature Search/
+    ├── 代码架构设计 Code Architecture Design/
+    ├── 代码结构设计 Code Structure Design/
     ├── 计划 Plans/
-    │   └── 研究计划 Research Plan/
+    │   └── 研究计划 Research Plan/  # PR136 在用，暂留原位
     │       ├── README.md
     │       └── 按问题拆分的专题 Markdown
-    ├── 开发计划 Development Plan 去噪推测解码.md
+    ├── 研究计划 Research Plan/
+    │   └── 历史/
+    ├── 研究计划 Research Plan 去噪推测解码.md  # 原章节及锚点的历史入口
+    ├── 开发计划 Development Plan/
     ├── 缺陷记录 Bug Report 去噪推测解码.md
     ├── 开发记录 Development Record/
     └── 运行记录 Run Record/

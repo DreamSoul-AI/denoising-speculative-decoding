@@ -1,9 +1,9 @@
 **去噪推测解码 开发计划**
-更新日期：2026年11月21日。本文只登记工程工作和验收。研究问题、假设和停止规则在 [研究计划](<计划 Plans/研究计划 Research Plan/README.md>)。最近的计时分离在 [2026-11-01 计时失败不再改写计数](<开发记录 Development Record/2026-11-01 计时失败不再改写计数.md>)。此前的包拆分和文档重整在 [2026-10-31 工程重构与文档重整](<开发记录 Development Record/2026-10-31 工程重构与文档重整.md>)。
+更新日期：2026年11月21日。本文只登记工程工作和验收。研究问题、假设和停止规则在 [研究计划](<计划 Plans 研究计划 Research Plan README.md>)。最近的计时分离在 [2026-11-01 计时失败不再改写计数](<记录 Records/开发记录 Development Record/2026-11-01 计时失败不再改写计数.md>)。此前的包拆分和文档重整在 [2026-10-31 工程重构与文档重整](<记录 Records/开发记录 Development Record/2026-10-31 工程重构与文档重整.md>)。
 
 # 当前工程优先级（2026年11月29日）
 
-Input M-only 四臂已接入原 ESP 验证，状态更新、配置与针对性验证见 [四臂开发记录](<开发记录 Development Record/2026-11-29 Input M-only 四臂接入.md>)。研究后续按 [研究计划](<计划 Plans/研究计划 Research Plan/README.md>) 的判据承接。离线校准拟合、在线 Q/R 与额外探测机制仍待研究决策。本文后面的 output、旧显式外推及补格安排保留日期背景。
+Input M-only 四臂已接入原 ESP 验证，状态更新、配置与针对性验证见 [四臂开发记录](<记录 Records/开发记录 Development Record/2026-11-29 Input M-only 四臂接入.md>)。研究后续按 [研究计划](<计划 Plans 研究计划 Research Plan README.md>) 的判据承接。离线校准拟合、在线 Q/R 与额外探测机制仍待研究决策。本文后面的 output、旧显式外推及补格安排保留日期背景。
 
 # 一、已经完成、不必再排期
 科学包 `spec_mtp` 在 2026-11-03 之前按 CLI、数据、模型、解码、mask、树、审计和分析落在扁平模块。该布局现在是冻结遗留。目标目录改为 `structure` / `flow` 两柱，规则在 [代码结构设计](<代码结构设计 Code Structure Design 去噪推测解码.md>)。Study 通过 `studies/_shared` 调用解码器。K Study 的 `postcommit-final-norm-v1` 夹具能在合成输入上拟合和拒绝错误协议名。τ 的零调用口径已收束到 `prompt_tau`。时钟或设备同步失败时，解码仍返回 token 和接受计数，并且不补写 0 时长。文档入口已按职责分开。
@@ -16,12 +16,12 @@ Input M-only 四臂已接入原 ESP 验证，状态更新、配置与针对性�
 | 会议方法的 CPU 合成检查 | 已完成。top1 确认未通过，oracle 空间全在槽 1，停止在合成设置上换形式 | 见运行记录 |
 | observation 上的仿射 K | 研究计划把完整 K 与仅 bias 列为对照 | 合成检查有结论后再定 z→Az+b 的拟合数据 |
 | 飞书规范正文 | 用户令牌过期时只读了索引和参考仓 | 下次能读取时核对冲突段落，不预先改写成“已符合全文” |
-| 下一高信息实验的逐臂墙钟 | 研究计划「结论总表」已写入 `office-8b-traj-wall-v1`。`office_traj.py` 已逐臂记录 `wall_seconds`，缺失不写成 0。外层打印仍不进入比较 | 已跑。接受数 `direction` 为 positive，`wall_direction` 为 shorter，两区间都不含 0。见 [2026-11-04 Qwen3-8B trajectory墙钟](<运行记录 Run Record/2026-11-04 Qwen3-8B trajectory墙钟.md>)。次项 B `office-8b-traj-failset-v1` 已分析，见 [2026-11-04 Qwen3-8B trajectory失败子集](<运行记录 Run Record/2026-11-04 Qwen3-8B trajectory失败子集.md>) |
+| 下一高信息实验的逐臂墙钟 | 研究计划「结论总表」已写入 `office-8b-traj-wall-v1`。`office_traj.py` 已逐臂记录 `wall_seconds`，缺失不写成 0。外层打印仍不进入比较 | 已跑。接受数 `direction` 为 positive，`wall_direction` 为 shorter，两区间都不含 0。见 [2026-11-04 Qwen3-8B trajectory墙钟](<记录 Records/运行记录 Run Record/2026-11-04 Qwen3-8B trajectory墙钟.md>)。次项 B `office-8b-traj-failset-v1` 已分析，见 [2026-11-04 Qwen3-8B trajectory失败子集](<记录 Records/运行记录 Run Record/2026-11-04 Qwen3-8B trajectory失败子集.md>) |
 | 独立 AR 不一致的只读分类 | 研究计划「结论总表」`office-ar-inconsistency-v1`。已有行含 `ar_equal`、`output_sha256`、`argmax_passed`、`accepted`、`tau`。没有首分叉下标、共同前缀长度或两侧 token。八组与墙钟 jsonl 在运行记录所指目录 | 已完成。`classify_pair` 与 `classify_archive` 在 `office_traj.py`。旧行缺字段保持缺失。结论见开发记录 |
-| 首分叉与 fp32 参照 | 研究计划「结论总表」`office-ar-first-fork-v1`。助手在 `office_traj_fork.py`，命令仍在 `office_traj.py` | 已跑。见 [2026-11-04 Qwen3-8B 首分叉](<运行记录 Run Record/2026-11-04 Qwen3-8B 首分叉.md>) |
-| BF16 AR 自决定 | 研究计划「结论总表」`office-ar-bf16-determinism-v1`。助手在 `office_traj_determinism.py`。`prompt_tokenwise` 在 `loop.py` 的 `ar_generate` | 已跑。见 [2026-11-04 Qwen3-8B BF16自决定](<运行记录 Run Record/2026-11-04 Qwen3-8B BF16自决定.md>) |
-| 墙钟按长度 | 研究计划「结论总表」`office-8b-traj-wall-by-length-v1`。助手在 `office_traj_length.py`。`draft_seconds` 与 `verify_seconds` 在 `loop.py` | 已跑。见 [2026-11-04 Qwen3-8B 墙钟按长度](<运行记录 Run Record/2026-11-04 Qwen3-8B 墙钟按长度.md>)。结构步骤 5 本次仍不搬迁 |
-| observation 增益扫描 | 研究计划「结论总表」已写入 `office-8b-traj-g-scan-v1`。四臂只改 `spec.observation.gain`，g 为 0、0.25、0.5、0.75。逻辑在 `office_traj.py` 的 `--protocol gscan` | 已跑。三对相对 g=0 的接受数方向都是 negative。见 [2026-11-04 Qwen3-8B observation增益扫描](<运行记录 Run Record/2026-11-04 Qwen3-8B observation增益扫描.md>) |
+| 首分叉与 fp32 参照 | 研究计划「结论总表」`office-ar-first-fork-v1`。助手在 `office_traj_fork.py`，命令仍在 `office_traj.py` | 已跑。见 [2026-11-04 Qwen3-8B 首分叉](<记录 Records/运行记录 Run Record/2026-11-04 Qwen3-8B 首分叉.md>) |
+| BF16 AR 自决定 | 研究计划「结论总表」`office-ar-bf16-determinism-v1`。助手在 `office_traj_determinism.py`。`prompt_tokenwise` 在 `loop.py` 的 `ar_generate` | 已跑。见 [2026-11-04 Qwen3-8B BF16自决定](<记录 Records/运行记录 Run Record/2026-11-04 Qwen3-8B BF16自决定.md>) |
+| 墙钟按长度 | 研究计划「结论总表」`office-8b-traj-wall-by-length-v1`。助手在 `office_traj_length.py`。`draft_seconds` 与 `verify_seconds` 在 `loop.py` | 已跑。见 [2026-11-04 Qwen3-8B 墙钟按长度](<记录 Records/运行记录 Run Record/2026-11-04 Qwen3-8B 墙钟按长度.md>)。结构步骤 5 本次仍不搬迁 |
+| observation 增益扫描 | 研究计划「结论总表」已写入 `office-8b-traj-g-scan-v1`。四臂只改 `spec.observation.gain`，g 为 0、0.25、0.5、0.75。逻辑在 `office_traj.py` 的 `--protocol gscan` | 已跑。三对相对 g=0 的接受数方向都是 negative。见 [2026-11-04 Qwen3-8B observation增益扫描](<记录 Records/运行记录 Run Record/2026-11-04 Qwen3-8B observation增益扫描.md>) |
 
 不新增插件注册、通用校正框架或第二套测试运行器。
 
@@ -47,7 +47,7 @@ Input M-only 四臂已接入原 ESP 验证，状态更新、配置与针对性�
 
 8B输出批次按用户新要求推进：已实现真实final hidden状态、位置账本、bonus延迟、untied输出头概率读出；针对性测试覆盖完整提交argmax、终止长度1／2／9与兄弟owner纯预测。固定八臂8B比较及完整CPU回归已完成：1206项通过、320次正式生成重审计通过，160条output位置账本复核通过。此版本的输出观测连续逐位置到达，不实现任意稀疏跳步；不混入旧proxy校正。研究条件先登记于研究计划，实际结果另入日期记录。
 
-2026年11月20日用户将当前研究主线切回状态估计。以下区分当前输入实现与后续工程准备，不表示获准启动新 GPU。研究问题、数学、候选参数和停止条件以[唯一研究计划](<计划 Plans/研究计划 Research Plan/README.md>)为准；Jason 的来源收益复核已归档，首阶段不启用其校准。
+2026年11月20日用户将当前研究主线切回状态估计。以下区分当前输入实现与后续工程准备，不表示获准启动新 GPU。研究问题、数学、候选参数和停止条件以[唯一研究计划](<计划 Plans 研究计划 Research Plan README.md>)为准；Jason 的来源收益复核已归档，首阶段不启用其校准。
 
 | **事项** | **所需合同** | **验收与状态** |
 | --- | --- | --- |
@@ -69,4 +69,4 @@ Input M-only 四臂已接入原 ESP 验证，状态更新、配置与针对性�
 4. 以手算递推、退化等价、纯读取、树位置和协方差性质作单元验证，再用受控解码检查拒绝、多个接受、bonus、EOS／预算；执行现有有界 CPU 计划。
 5. 更新设计、开发／运行记录与入口，提交推送分支并创建面向 dev 的 Draft PR。输出 hidden 账本、稀疏跳步和真实模型收益留后续，不用本次 CPU 检查替代研究实验。
 
-本批代码与验证入口：[输入轨迹状态实现](<开发记录 Development Record/2026-11-20 输入轨迹状态实现.md>)、[输入轨迹CPU验证](<运行记录 Run Record/2026-11-20 输入轨迹CPU验证.md>)。用户11月21日另行授权实验后，新增新协议的按 prompt 汇总、dev 选参与冻结 eval 薄入口，开始 E1；输出观测位置账本继续待办。本次授权和协议登记在研究计划，不接续旧 GPU 授权。
+本批代码与验证入口：[输入轨迹状态实现](<记录 Records/开发记录 Development Record/2026-11-20 输入轨迹状态实现.md>)、[输入轨迹CPU验证](<记录 Records/运行记录 Run Record/2026-11-20 输入轨迹CPU验证.md>)。用户11月21日另行授权实验后，新增新协议的按 prompt 汇总、dev 选参与冻结 eval 薄入口，开始 E1；输出观测位置账本继续待办。本次授权和协议登记在研究计划，不接续旧 GPU 授权。
