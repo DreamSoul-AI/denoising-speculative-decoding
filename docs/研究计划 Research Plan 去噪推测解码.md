@@ -2,6 +2,8 @@
 
 2026年11月28日的研究计划及后来补入的历史材料保留于此，原章节与锚点继续可查。当前问题、验收门与下一项见[研究计划首页](<计划 Plans 研究计划 Research Plan README.md>)。
 
+后续进展已归档。共享 M 四臂在 4B 完成 CUDA 开发对照，8B 的 E0／EK 同题复核与 4B 的独立 WikiText 复核未建立稳定增益，继续保留 E0 作为填槽参照。下文保留执行前的计划口径。[开发结论](<记录 Records/研究记录 Research Record/2026-11-29 Input M-only 四臂开发结论.md>) · [CUDA 运行记录](<记录 Records/运行记录 Run Record/2026-11-29 Input M-only 四臂 CUDA 开发对照.md>)
+
 ## 一、已有成果、问题与当前目标
 
 ### （一）已有证据及可比范围
